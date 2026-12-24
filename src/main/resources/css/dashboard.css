@@ -1,0 +1,97 @@
+
+/* Main Sidebar */
+.sidebar {
+    -fx-background-color: #172033;
+    -fx-padding: 25px 18px;
+    -fx-spacing: 25px;
+}
+
+/* Application Name */
+.app-name {
+    -fx-font-size: 25px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #ffffff;
+}
+
+/* Navigation Buttons */
+.sidebar-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #cbd5e1;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 12px 15px;
+    -fx-pref-width: 185px;
+    -fx-background-radius: 8px;
+    -fx-cursor: hand;
+}
+
+/* Hover Effect */
+.sidebar-button:hover {
+    -fx-background-color: #293750;
+    -fx-text-fill: #ffffff;
+}
+
+/* Active Navigation Button */
+.sidebar-button-active {
+    -fx-background-color: #2563eb;
+    -fx-text-fill: #ffffff;
+}
+
+/* Main Dashboard Content */
+.dashboard-content {
+    -fx-background-color: #f4f7fb;
+    -fx-padding: 35px;
+}
+
+/* Dashboard Heading */
+.dashboard-title {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #172033;
+}
+
+/* Dashboard Description */
+.dashboard-description {
+    -fx-font-size: 14px;
+    -fx-text-fill: #64748b;
+}
+
+
+/* Action Cards */
+.action-card {
+    -fx-background-color: white;
+    -fx-background-radius: 12px;
+    -fx-padding: 22px;
+    -fx-spacing: 12px;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 12px;
+    -fx-pref-width: 230px;
+}
+
+/* Card Heading */
+.card-title {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #172033;
+}
+
+/* Card Description */
+.card-description {
+    -fx-font-size: 13px;
+    -fx-text-fill: #64748b;
+}
+
+/* Card Button */
+.action-button {
+    -fx-background-color: #2563eb;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-padding: 10px 15px;
+    -fx-background-radius: 7px;
+    -fx-cursor: hand;
+}
+
+.action-button:hover {
+    -fx-background-color: #1d4ed8;
+}

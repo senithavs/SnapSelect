@@ -1,0 +1,181 @@
+package com.snapselect.Controller;
+
+import javafx.scene.layout.HBox;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.VBox;
+
+import javafx.stage.FileChooser;
+import java.io.File;
+
+public class DashboardController {
+    private File selectedExcelFile;
+    private BorderPane root;
+    private Label excelFileLabel;
+    private Label sourceFolderLabel;
+    private Label outputFolderLabel;
+
+    public BorderPane createDashboard() {
+
+        root = new BorderPane();
+        root.setPadding(new Insets(20));
+
+        excelFileLabel = new Label("No Excel file selected");
+        excelFileLabel.getStyleClass().add("card-description");
+
+        sourceFolderLabel = new Label("No folder selected");
+        sourceFolderLabel.getStyleClass().add("card-description");
+
+        outputFolderLabel = new Label("No folder selected");
+        outputFolderLabel.getStyleClass().add("card-description");
+
+        // Sidebar
+        VBox sidebar = new VBox(20);
+        sidebar.setPadding(new Insets(20));
+        sidebar.setPrefWidth(220);
+        sidebar.getStyleClass().add("sidebar");
+        Label appName = new Label("SnapSelect");
+        appName.getStyleClass().add("app-name");
+
+
+        Button dashboardButton = new Button("Dashboard");
+        Button settingsButton = new Button("Settings");
+
+        sidebar.getChildren().addAll(
+                appName,
+                dashboardButton,
+                settingsButton
+        );
+
+        // Button Styling
+        dashboardButton.getStyleClass().addAll(
+                "sidebar-button",
+                "sidebar-button-active"
+        );
+
+        settingsButton.getStyleClass().add("sidebar-button");
+
+        // Main content
+        VBox content = new VBox(20);
+        content.getStyleClass().add("dashboard-content");
+
+        Label title = new Label("Welcome to SnapSelect");
+        title.getStyleClass().add("dashboard-title");
+
+        Label description = new Label();
+        description.getStyleClass().add("dashboard-description");
+
+        HBox actionCards = new HBox(20);
+
+
+        actionCards.getChildren().addAll(
+
+                createActionCard(
+                        "Import Excel",
+                        "Upload the client's selected photo numbers.",
+                        "Choose Excel",
+                        this::chooseExcelFile,
+                        excelFileLabel
+                ),
+
+                createActionCard(
+                        "Source Folder",
+                        "Select the folder containing original photos.",
+                        "Choose Folder",
+                        () -> {},
+                        sourceFolderLabel
+                ),
+
+                createActionCard(
+                        "Output Folder",
+                        "Choose where selected photos will be copied.",
+                        "Choose Folder",
+                        () -> {},
+                        outputFolderLabel
+                )
+        );
+
+
+        content.getChildren().addAll(
+                title,
+                description,
+                actionCards
+        );
+
+        root.setLeft(sidebar);
+        root.setCenter(content);
+
+        return root;
+    }
+
+
+    private VBox createActionCard(
+            String heading,
+            String description,
+            String buttonText,
+            Runnable action,
+            Label statusLabel
+    ) {
+        Label cardTitle = new Label(heading);
+        cardTitle.getStyleClass().add("card-title");
+
+        Label cardDescription = new Label(description);
+        cardDescription.getStyleClass().add("card-description");
+
+        Button actionButton = new Button(buttonText);
+        actionButton.getStyleClass().add("action-button");
+        actionButton.setOnAction(event -> action.run());
+
+        VBox card = new VBox(12);
+        card.getStyleClass().add("action-card");
+
+        card.getChildren().addAll(
+                cardTitle,
+                cardDescription,
+                actionButton,
+                statusLabel
+        );
+
+        return card;
+    }
+
+    private void chooseExcelFile() {
+
+        FileChooser fileChooser = new FileChooser();
+
+        fileChooser.setTitle("Select Client Excel File");
+
+        fileChooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter(
+                        "Excel Files",
+                        "*.xlsx",
+                        "*.xls"
+                )
+        );
+
+        File selectedFile = fileChooser.showOpenDialog(
+                root.getScene().getWindow()
+        );
+
+        if (selectedFile != null) {
+
+            selectedExcelFile = selectedFile;
+            excelFileLabel.setText(
+                    "Selected: " + selectedExcelFile.getName()
+            );
+
+            System.out.println(
+                    "Selected Excel File: "
+                            + selectedExcelFile.getAbsolutePath()
+            );
+
+        } else {
+            System.out.println("No Excel file selected.");
+        }
+    }
+
+}
+
