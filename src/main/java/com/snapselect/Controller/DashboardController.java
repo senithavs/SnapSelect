@@ -7,12 +7,16 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.DirectoryChooser;
 
 import javafx.stage.FileChooser;
 import java.io.File;
 
 public class DashboardController {
+    private File sourceFolder;
     private File selectedExcelFile;
+    private File outputFolder;
+
     private BorderPane root;
     private Label excelFileLabel;
     private Label sourceFolderLabel;
@@ -85,7 +89,7 @@ public class DashboardController {
                         "Source Folder",
                         "Select the folder containing original photos.",
                         "Choose Folder",
-                        () -> {},
+                        this::chooseSourceFolder,
                         sourceFolderLabel
                 ),
 
@@ -93,7 +97,7 @@ public class DashboardController {
                         "Output Folder",
                         "Choose where selected photos will be copied.",
                         "Choose Folder",
-                        () -> {},
+                        this::chooseOutputFolder,
                         outputFolderLabel
                 )
         );
@@ -176,6 +180,63 @@ public class DashboardController {
             System.out.println("No Excel file selected.");
         }
     }
+
+
+    private void chooseSourceFolder() {
+
+        DirectoryChooser directoryChooser = new DirectoryChooser();
+
+        directoryChooser.setTitle("Select Original Photos Folder");
+
+        File selectedFolder = directoryChooser.showDialog(
+                root.getScene().getWindow()
+        );
+
+        if (selectedFolder != null) {
+
+            sourceFolder = selectedFolder;
+
+            sourceFolderLabel.setText(
+                    "Selected: " + sourceFolder.getName()
+            );
+
+            System.out.println(
+                    "Source Folder: " + sourceFolder.getAbsolutePath()
+            );
+
+        } else {
+            System.out.println("No source folder selected.");
+        }
+    }
+
+
+    private void chooseOutputFolder() {
+
+        DirectoryChooser directoryChooser = new DirectoryChooser();
+
+        directoryChooser.setTitle("Select Output Folder");
+
+        File selectedFolder = directoryChooser.showDialog(
+                root.getScene().getWindow()
+        );
+
+        if (selectedFolder != null) {
+
+            outputFolder = selectedFolder;
+
+            outputFolderLabel.setText(
+                    "Selected: " + outputFolder.getName()
+            );
+
+            System.out.println(
+                    "Output Folder: " + outputFolder.getAbsolutePath()
+            );
+
+        } else {
+            System.out.println("No output folder selected.");
+        }
+    }
+
 
 }
 
