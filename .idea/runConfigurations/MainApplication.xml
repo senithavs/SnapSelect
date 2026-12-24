@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="MainApplication" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="com.snapselect.MainApplication" />
+    <module name="snapselect" />
+    <option name="VM_PARAMETERS" value="--module-path $MAVEN_REPOSITORY$/org/openjfx/javafx-controls/25.0.1/javafx-controls-25.0.1-mac-aarch64.jar:$MAVEN_REPOSITORY$/org/openjfx/javafx-fxml/25.0.1/javafx-fxml-25.0.1-mac-aarch64.jar:$MAVEN_REPOSITORY$/org/openjfx/javafx-graphics/25.0.1/javafx-graphics-25.0.1-mac-aarch64.jar:$MAVEN_REPOSITORY$/org/openjfx/javafx-base/25.0.1/javafx-base-25.0.1-mac-aarch64.jar --add-modules javafx.controls,javafx.fxml --enable-native-access=javafx.graphics" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="MakeProject" enabled="true" />
+    </method>
+  </configuration>
+</component>
