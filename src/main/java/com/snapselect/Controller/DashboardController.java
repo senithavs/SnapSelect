@@ -16,6 +16,9 @@ import java.util.List;
 import javafx.stage.FileChooser;
 import java.io.File;
 
+import com.snapselect.Service.PhotoScannerService;
+import java.util.List;
+
 public class DashboardController {
     private File sourceFolder;
     private File selectedExcelFile;
@@ -28,6 +31,10 @@ public class DashboardController {
 
     private final ExcelReaderService excelReaderService = new ExcelReaderService();
     private TextArea photoNumbersArea;
+
+    private final PhotoScannerService photoScannerService = new PhotoScannerService();
+
+    private Label photoCountLabel;
 
     public BorderPane createDashboard() {
 
@@ -42,6 +49,9 @@ public class DashboardController {
 
         outputFolderLabel = new Label("No folder selected");
         outputFolderLabel.getStyleClass().add("card-description");
+
+        photoCountLabel = new Label("No photos scanned yet");
+        photoCountLabel.getStyleClass().add("card-description");
 
         photoNumbersArea = new TextArea();
         photoNumbersArea.setEditable(false);
@@ -119,6 +129,7 @@ public class DashboardController {
         );
 
         content.getChildren().addAll(numbersTitle, photoNumbersArea);
+        content.getChildren().add(photoCountLabel);
 
         content.getChildren().addAll(
                 title,
@@ -235,6 +246,15 @@ public class DashboardController {
             System.out.println(
                     "Source Folder: " + sourceFolder.getAbsolutePath()
             );
+
+            List<File> photos =
+                    photoScannerService.scanPhotos(sourceFolder);
+
+            photoCountLabel.setText(
+                    "Photos found: " + photos.size()
+            );
+
+            System.out.println("Photos found: " + photos.size());
 
         } else {
             System.out.println("No source folder selected.");
