@@ -1,5 +1,8 @@
 package com.snapselect.Controller;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.io.File;
 import javafx.scene.layout.HBox;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -8,6 +11,7 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.DirectoryChooser;
+import com.snapselect.Service.PhotoMatchingService;
 
 import com.snapselect.Service.ExcelReaderService;
 import javafx.scene.control.TextArea;
@@ -36,6 +40,15 @@ public class DashboardController {
 
     private Label photoCountLabel;
 
+    private final PhotoMatchingService photoMatchingService =
+            new PhotoMatchingService();
+
+    private List<String> selectedPhotoNumbers = new ArrayList<>();
+    private List<File> scannedPhotos = new ArrayList<>();
+    private List<File> matchedPhotos = new ArrayList<>();
+
+    private Label matchCountLabel;
+
     public BorderPane createDashboard() {
 
         root = new BorderPane();
@@ -52,6 +65,9 @@ public class DashboardController {
 
         photoCountLabel = new Label("No photos scanned yet");
         photoCountLabel.getStyleClass().add("card-description");
+
+        matchCountLabel = new Label("No matching performed yet");
+        matchCountLabel.getStyleClass().add("card-description");
 
         photoNumbersArea = new TextArea();
         photoNumbersArea.setEditable(false);
@@ -130,6 +146,7 @@ public class DashboardController {
 
         content.getChildren().addAll(numbersTitle, photoNumbersArea);
         content.getChildren().add(photoCountLabel);
+        content.getChildren().add(matchCountLabel);
 
         content.getChildren().addAll(
                 title,
@@ -214,6 +231,15 @@ public class DashboardController {
 
                 System.out.println("Imported Photo Numbers: " + photoNumbers);
 
+                selectedPhotoNumbers = excelReaderService
+                        .readSelectedPhotoNumbers(selectedExcelFile);
+
+                photoNumbersArea.setText(
+                        String.join("\n", selectedPhotoNumbers)
+                );
+
+                performPhotoMatching();
+
             } catch (Exception e) {
                 photoNumbersArea.setText("Error reading Excel file.");
                 e.printStackTrace();
@@ -256,6 +282,15 @@ public class DashboardController {
 
             System.out.println("Photos found: " + photos.size());
 
+            scannedPhotos =
+                    photoScannerService.scanPhotos(sourceFolder);
+
+            photoCountLabel.setText(
+                    "Photos found: " + scannedPhotos.size()
+            );
+
+            performPhotoMatching();
+
         } else {
             System.out.println("No source folder selected.");
         }
@@ -289,6 +324,27 @@ public class DashboardController {
         }
     }
 
+    private void performPhotoMatching() {
 
+        if (selectedPhotoNumbers.isEmpty() || scannedPhotos.isEmpty()) {
+            matchCountLabel.setText("Waiting for Excel file and source folder...");
+            return;
+        }
+
+        matchedPhotos = photoMatchingService.matchPhotos(
+                selectedPhotoNumbers,
+                scannedPhotos
+        );
+
+        matchCountLabel.setText(
+                "Matching photos found: " + matchedPhotos.size()
+        );
+
+        System.out.println("Matched Photos:");
+
+        for (File photo : matchedPhotos) {
+            System.out.println(photo.getName());
+        }
+    }
 }
 
