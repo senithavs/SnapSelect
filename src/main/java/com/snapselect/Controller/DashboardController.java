@@ -1,6 +1,7 @@
 package com.snapselect.Controller;
 
 import com.snapselect.Model.PhotoCopyResult;
+import com.snapselect.Model.PhotoFileType;
 import com.snapselect.Service.ExcelReaderService;
 import com.snapselect.Service.PhotoCopyService;
 import com.snapselect.Service.PhotoMatchingService;
@@ -10,6 +11,9 @@ import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.ListView;
+import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.Toggle;
@@ -57,6 +61,7 @@ public class DashboardController {
     @FXML private Label outputFolderLabel;
     @FXML private Button excelButton;
     @FXML private Button sourceButton;
+    @FXML private ComboBox<PhotoFileType> fileTypeCombo;
     @FXML private Button outputButton;
     @FXML private Button newSelectionButton;
 
@@ -108,6 +113,23 @@ public class DashboardController {
                 resultsTabs.selectToggle(oldToggle != null ? oldToggle : importedTab);
             } else {
                 refreshResults();
+            }
+        });
+
+        // File type filter (JPG/JPEG or RAW)
+        fileTypeCombo.getItems().setAll(PhotoFileType.values());
+        fileTypeCombo.setValue(PhotoFileType.JPEG);
+        fileTypeCombo.valueProperty().addListener((obs, oldType, newType) -> {
+            if (newType != null && newType != oldType && sourceFolder != null) {
+                scanFolder(sourceFolder);
+            }
+        });
+        // The popup is its own window, so it needs the theme class applied by hand.
+        fileTypeCombo.showingProperty().addListener((obs, was, showing) -> {
+            if (showing && fileTypeCombo.getSkin() instanceof ComboBoxListViewSkin<?> skin
+                    && skin.getPopupContent() instanceof ListView<?> list) {
+                toggleClass(list, "popup-list", true);
+                toggleClass(list, "dark", root.getStyleClass().contains("dark"));
             }
         });
 
@@ -186,14 +208,20 @@ public class DashboardController {
 
         File selectedFolder = directoryChooser.showDialog(root.getScene().getWindow());
 
-        if (selectedFolder == null) {
-            return;
+        if (selectedFolder != null) {
+            scanFolder(selectedFolder);
         }
+    }
+
+    /** Scans the folder for the selected file type in a background Task. */
+    private void scanFolder(File selectedFolder) {
+
+        final PhotoFileType fileType = fileTypeCombo.getValue();
 
         Task<List<File>> scanTask = new Task<>() {
             @Override
             protected List<File> call() {
-                return photoScannerService.scanPhotos(selectedFolder);
+                return photoScannerService.scanPhotos(selectedFolder, fileType);
             }
         };
 
@@ -204,7 +232,7 @@ public class DashboardController {
             scannedSummaryLabel.setText(String.valueOf(scannedPhotos.size()));
 
             finishTask(0);
-            setStatus("Photos found: " + scannedPhotos.size(), false);
+            setStatus("Photos found: " + scannedPhotos.size() + " (" + fileType + ")", false);
 
             performPhotoMatching();
             refreshResults();
@@ -220,7 +248,7 @@ public class DashboardController {
             }
         });
 
-        setStatus("Scanning photos...", false);
+        setStatus("Scanning " + fileType + " photos...", false);
         startTask(scanTask);
     }
 
@@ -434,6 +462,7 @@ public class DashboardController {
         copyButton.setDisable(busy || !ready);
         excelButton.setDisable(busy);
         sourceButton.setDisable(busy);
+        fileTypeCombo.setDisable(busy);
         outputButton.setDisable(busy);
         newSelectionButton.setDisable(busy);
     }

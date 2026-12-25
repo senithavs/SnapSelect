@@ -5,13 +5,40 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
+import javafx.scene.text.Font;
 import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
 public class MainApplication extends Application {
 
+    private static final String[] FONT_FILES = {
+            "/fonts/Inter-Regular.ttf",
+            "/fonts/Inter-Bold.ttf",
+            "/fonts/Sora-Bold.ttf"
+    };
+
+    /** Loads bundled fonts; falls back to the system font if one is missing. */
+    private void loadFonts() {
+        for (String path : FONT_FILES) {
+            try (var stream = getClass().getResourceAsStream(path)) {
+                Font font = (stream == null) ? null : Font.loadFont(stream, 14);
+                if (font == null) {
+                    System.err.println("WARNING: could not load font " + path
+                            + " - falling back to the system font.");
+                } else {
+                    System.out.println("Loaded font " + path + " -> family \""
+                            + font.getFamily() + "\", style \"" + font.getStyle() + "\"");
+                }
+            } catch (Exception e) {
+                System.err.println("WARNING: failed to load font " + path + ": " + e.getMessage());
+            }
+        }
+    }
+
     @Override
     public void start(Stage stage) throws Exception {
+
+        loadFonts();
 
         Parent root = FXMLLoader.load(
                 getClass().getResource("/fxml/dashboard.fxml")

@@ -6,6 +6,7 @@
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ProgressBar?>
 <?import javafx.scene.control.ScrollPane?>
@@ -61,7 +62,7 @@
                 <HBox alignment="CENTER_LEFT" spacing="16">
                     <VBox spacing="4" HBox.hgrow="ALWAYS">
                         <Label text="Dashboard" styleClass="dashboard-title"/>
-                        <Label text="Pick your client's photos in three steps." styleClass="dashboard-subtitle"/>
+                        <Label text="Pick your photos in three steps." styleClass="dashboard-subtitle"/>
                     </VBox>
                     <Button fx:id="newSelectionButton" text="New selection"
                             styleClass="btn-outline" onAction="#resetSelection"/>
@@ -101,6 +102,10 @@
                         </HBox>
                         <Label text="Select the folder containing the original photos." wrapText="true"
                                styleClass="card-description"/>
+                        <HBox alignment="CENTER_LEFT" spacing="10">
+                            <Label text="File type" styleClass="field-label"/>
+                            <ComboBox fx:id="fileTypeCombo" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                        </HBox>
                         <Region VBox.vgrow="ALWAYS"/>
                         <Label fx:id="sourceFolderLabel" text="No folder selected" maxWidth="Infinity"
                                styleClass="path-box"/>
