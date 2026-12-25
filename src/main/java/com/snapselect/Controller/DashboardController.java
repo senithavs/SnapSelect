@@ -9,6 +9,10 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.DirectoryChooser;
 
+import com.snapselect.Service.ExcelReaderService;
+import javafx.scene.control.TextArea;
+import java.util.List;
+
 import javafx.stage.FileChooser;
 import java.io.File;
 
@@ -21,6 +25,9 @@ public class DashboardController {
     private Label excelFileLabel;
     private Label sourceFolderLabel;
     private Label outputFolderLabel;
+
+    private final ExcelReaderService excelReaderService = new ExcelReaderService();
+    private TextArea photoNumbersArea;
 
     public BorderPane createDashboard() {
 
@@ -35,6 +42,12 @@ public class DashboardController {
 
         outputFolderLabel = new Label("No folder selected");
         outputFolderLabel.getStyleClass().add("card-description");
+
+        photoNumbersArea = new TextArea();
+        photoNumbersArea.setEditable(false);
+        photoNumbersArea.setWrapText(true);
+        photoNumbersArea.setPromptText("Imported photo numbers will appear here...");
+        photoNumbersArea.setPrefRowCount(6);
 
         // Sidebar
         VBox sidebar = new VBox(20);
@@ -69,6 +82,9 @@ public class DashboardController {
         Label title = new Label("Welcome to SnapSelect");
         title.getStyleClass().add("dashboard-title");
 
+        Label numbersTitle = new Label("Imported Photo Numbers");
+        numbersTitle.getStyleClass().add("card-title");
+
         Label description = new Label();
         description.getStyleClass().add("dashboard-description");
 
@@ -102,6 +118,7 @@ public class DashboardController {
                 )
         );
 
+        content.getChildren().addAll(numbersTitle, photoNumbersArea);
 
         content.getChildren().addAll(
                 title,
@@ -175,6 +192,21 @@ public class DashboardController {
                     "Selected Excel File: "
                             + selectedExcelFile.getAbsolutePath()
             );
+
+            try {
+                List<String> photoNumbers =
+                        excelReaderService.readSelectedPhotoNumbers(selectedExcelFile);
+
+                photoNumbersArea.setText(
+                        String.join("\n", photoNumbers)
+                );
+
+                System.out.println("Imported Photo Numbers: " + photoNumbers);
+
+            } catch (Exception e) {
+                photoNumbersArea.setText("Error reading Excel file.");
+                e.printStackTrace();
+            }
 
         } else {
             System.out.println("No Excel file selected.");
