@@ -1,3 +1,4 @@
+
 package com.snapselect.Service;
 
 import java.io.File;
@@ -15,26 +16,25 @@ public class PhotoMatchingService {
 
         for (File photo : availablePhotos) {
 
-            String fileName = photo.getName();
+            String fileName = photo.getName().toLowerCase(Locale.ROOT);
+
+            photoMap.putIfAbsent(fileName, photo);
 
             int dotIndex = fileName.lastIndexOf(".");
 
-            String photoNumber =
-                    dotIndex > 0
-                            ? fileName.substring(0, dotIndex)
-                            : fileName;
+            if (dotIndex > 0) {
+                String nameWithoutExtension =
+                        fileName.substring(0, dotIndex);
 
-            photoMap.putIfAbsent(
-                    photoNumber.toLowerCase(Locale.ROOT),
-                    photo
-            );
+                photoMap.putIfAbsent(nameWithoutExtension, photo);
+            }
         }
 
         for (String number : selectedNumbers) {
 
-            File matchedPhoto = photoMap.get(
-                    number.trim().toLowerCase(Locale.ROOT)
-            );
+            String key = number.trim().toLowerCase(Locale.ROOT);
+
+            File matchedPhoto = photoMap.get(key);
 
             if (matchedPhoto != null) {
                 matchedPhotos.add(matchedPhoto);

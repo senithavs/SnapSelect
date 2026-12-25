@@ -5,7 +5,10 @@ import com.snapselect.Service.ExcelReaderService;
 import com.snapselect.Service.PhotoScannerService;
 import com.snapselect.Service.PhotoMatchingService;
 import com.snapselect.Service.PhotoCopyService;
+import com.snapselect.Model.PhotoCopyResult;
 
+import java.util.HashSet;
+import java.util.Set;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,6 +40,7 @@ public class DashboardController {
 
     private TextArea photoNumbersArea;
     private TextArea copyResultsArea;
+    private TextArea missingPhotosArea;
 
     private final ExcelReaderService excelReaderService =
             new ExcelReaderService();
@@ -53,6 +57,7 @@ public class DashboardController {
     private List<String> selectedPhotoNumbers = new ArrayList<>();
     private List<File> scannedPhotos = new ArrayList<>();
     private List<File> matchedPhotos = new ArrayList<>();
+    private List<String> missingPhotos = new ArrayList<>();
 
     public BorderPane createDashboard() {
 
@@ -91,6 +96,14 @@ public class DashboardController {
                 "Copied photo filenames will appear here..."
         );
         copyResultsArea.setPrefRowCount(8);
+
+        missingPhotosArea = new TextArea();
+        missingPhotosArea.setEditable(false);
+        missingPhotosArea.setWrapText(true);
+        missingPhotosArea.setPromptText(
+                "Missing photo numbers will appear here..."
+        );
+        missingPhotosArea.setPrefRowCount(6);
 
         // Sidebar
         VBox sidebar = new VBox(20);
@@ -169,6 +182,9 @@ public class DashboardController {
         Label copyResultsTitle = new Label("Copy Results");
         copyResultsTitle.getStyleClass().add("card-title");
 
+        Label missingPhotosTitle = new Label("Missing Photos");
+        missingPhotosTitle.getStyleClass().add("card-title");
+
         // Copy button
         Button copyButton = new Button("Move Matched Photos");
         copyButton.getStyleClass().add("action-button");
@@ -186,7 +202,9 @@ public class DashboardController {
                 numbersTitle,
                 photoNumbersArea,
                 copyResultsTitle,
-                copyResultsArea
+                copyResultsArea,
+                missingPhotosTitle,
+                missingPhotosArea
         );
 
         root.setLeft(sidebar);
@@ -343,6 +361,12 @@ public class DashboardController {
     // Match selected photo numbers with available photos
     private void performPhotoMatching() {
 
+        System.out.println("Selected Excel numbers: "
+                + selectedPhotoNumbers);
+
+        System.out.println("Scanned photos count: "
+                + scannedPhotos.size());
+
         if (selectedExcelFile == null || sourceFolder == null) {
 
             matchCountLabel.setText(
@@ -356,6 +380,38 @@ public class DashboardController {
                 selectedPhotoNumbers,
                 scannedPhotos
         );
+        missingPhotos.clear();
+
+        Set<String> matchedNames = new HashSet<>();
+
+        for (File photo : matchedPhotos) {
+            matchedNames.add(
+                    photo.getName().toLowerCase(java.util.Locale.ROOT)
+            );
+        }
+
+        for (String number : selectedPhotoNumbers) {
+
+            if (!matchedNames.contains(
+                    number.trim().toLowerCase(java.util.Locale.ROOT)
+            )) {
+                missingPhotos.add(number);
+            }
+        }
+
+        // Display missing photos
+        missingPhotosArea.setText(
+                missingPhotos.isEmpty()
+                        ? "No missing photos."
+                        : String.join("\n", missingPhotos)
+        );
+
+        System.out.println("Matched photos count: "
+                + matchedPhotos.size());
+
+        for (File photo : matchedPhotos) {
+            System.out.println("Matched: " + photo.getName());
+        }
 
         matchCountLabel.setText(
                 "Matching photos found: " + matchedPhotos.size()
@@ -404,12 +460,16 @@ public class DashboardController {
                 return;
             }
 
-            List<File> copiedPhotos = photoCopyService.copyPhotos(
+            PhotoCopyResult copyResult = photoCopyService.copyPhotos(
                     matchedPhotos,
                     outputFolder
             );
 
+            List<File> copiedPhotos = copyResult.getCopiedPhotos();
+
             int copiedCount = copiedPhotos.size();
+
+            int skippedCount = copyResult.getSkippedCount();
 
             StringBuilder copiedNames = new StringBuilder();
 
@@ -420,12 +480,12 @@ public class DashboardController {
             copyResultsArea.setText(copiedNames.toString());
 
             matchCountLabel.setText(
-                    "Successfully copied: " + copiedCount + " photos"
+                    "Successfully copied: " + copiedCount
+                            + " | Skipped: " + skippedCount
             );
 
-            System.out.println(
-                    "Successfully copied: " + copiedCount + " photos"
-            );
+            System.out.println("Successfully copied: " + copiedCount);
+            System.out.println("Skipped existing photos: " + skippedCount);
 
             copiedNames = new StringBuilder();
 

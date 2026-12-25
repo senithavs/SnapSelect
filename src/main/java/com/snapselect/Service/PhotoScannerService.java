@@ -1,3 +1,4 @@
+
 package com.snapselect.Service;
 
 import java.io.File;
@@ -10,7 +11,25 @@ public class PhotoScannerService {
 
         List<File> photos = new ArrayList<>();
 
+        if (sourceFolder == null || !sourceFolder.isDirectory()) {
+            return photos;
+        }
+
         File[] files = sourceFolder.listFiles();
+        System.out.println("Source folder: "
+                + sourceFolder.getAbsolutePath());
+
+        System.out.println("Folder exists: "
+                + sourceFolder.exists());
+
+        System.out.println("Is directory: "
+                + sourceFolder.isDirectory());
+
+        System.out.println("Can read folder: "
+                + sourceFolder.canRead());
+
+        System.out.println("Files found directly: "
+                + (files == null ? "null" : files.length));
 
         if (files == null) {
             return photos;
@@ -20,8 +39,7 @@ public class PhotoScannerService {
 
             if (file.isFile()) {
 
-                String fileName =
-                        file.getName().toLowerCase();
+                String fileName = file.getName().toLowerCase();
 
                 if (fileName.endsWith(".jpg")
                         || fileName.endsWith(".jpeg")
@@ -29,6 +47,7 @@ public class PhotoScannerService {
 
                     photos.add(file);
                 }
+                System.out.println("Checking file: " + file.getName());
             }
         }
 
