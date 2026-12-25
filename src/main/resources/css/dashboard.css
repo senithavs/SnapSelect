@@ -103,3 +103,22 @@
 .action-button:pressed {
     -fx-background-color: #1e40af;
 }
+
+/* Results Cards */
+.result-card {
+    -fx-background-color: white;
+    -fx-background-radius: 12px;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 12px;
+    -fx-padding: 20px;
+    -fx-spacing: 12px;
+}
+
+/* Results Text Areas */
+.result-card .text-area {
+    -fx-background-color: #f8fafc;
+    -fx-background-radius: 8px;
+    -fx-border-color: #e2e8f0;
+    -fx-border-radius: 8px;
+    -fx-font-size: 13px;
+}

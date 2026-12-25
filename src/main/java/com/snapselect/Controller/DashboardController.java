@@ -215,6 +215,28 @@ public class DashboardController {
         Label missingPhotosTitle = new Label("Missing Photos");
         missingPhotosTitle.getStyleClass().add("card-title");
 
+        // Results cards
+
+        VBox numbersCard = new VBox(10);
+        numbersCard.getStyleClass().add("result-card");
+        numbersCard.getChildren().addAll(
+                numbersTitle,
+                photoNumbersArea
+        );
+
+        VBox copyResultsCard = new VBox(10);
+        copyResultsCard.getStyleClass().add("result-card");
+        copyResultsCard.getChildren().addAll(
+                copyResultsTitle,
+                copyResultsArea
+        );
+
+        VBox missingPhotosCard = new VBox(10);
+        missingPhotosCard.getStyleClass().add("result-card");
+        missingPhotosCard.getChildren().addAll(
+                missingPhotosTitle,
+                missingPhotosArea
+        );
         // Copy button
         Button copyButton = new Button("Move Matched Photos");
         copyButton.getStyleClass().add("action-button");
@@ -234,14 +256,9 @@ public class DashboardController {
                 matchCountLabel,
                 copyButton,
 
-                numbersTitle,
-                photoNumbersArea,
-
-                copyResultsTitle,
-                copyResultsArea,
-
-                missingPhotosTitle,
-                missingPhotosArea
+                numbersCard,
+                copyResultsCard,
+                missingPhotosCard
         );
 
 
