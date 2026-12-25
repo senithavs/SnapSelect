@@ -22,12 +22,16 @@ import javafx.scene.layout.Pane;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.prefs.Preferences;
 
 public class DashboardController {
 
@@ -39,6 +43,7 @@ public class DashboardController {
 
     // ---- Layout ----
     @FXML private BorderPane root;
+    @FXML private Button themeButton;
 
     // ---- Step cards ----
     @FXML private Pane excelCard;
@@ -88,10 +93,15 @@ public class DashboardController {
     private List<String> missingPhotos = new ArrayList<>();
     private List<String> copyResultNames = new ArrayList<>();
 
+    private static final String PREF_DARK = "darkTheme";
+    private final Preferences prefs = Preferences.userNodeForPackage(DashboardController.class);
+
     private boolean busy = false;
 
     @FXML
     private void initialize() {
+        applyTheme(prefs.getBoolean(PREF_DARK, false));
+
         // One tab must always stay selected.
         resultsTabs.selectedToggleProperty().addListener((obs, oldToggle, newToggle) -> {
             if (newToggle == null) {
@@ -103,6 +113,24 @@ public class DashboardController {
 
         refreshResults();
         refreshActionState();
+    }
+
+    // ------------------------------------------------------------
+    // Theme
+    // ------------------------------------------------------------
+    @FXML
+    private void toggleTheme() {
+        boolean dark = !root.getStyleClass().contains("dark");
+        applyTheme(dark);
+        prefs.putBoolean(PREF_DARK, dark);
+    }
+
+    private void applyTheme(boolean dark) {
+        toggleClass(root, "dark", dark);
+        themeButton.setText(dark ? "☀  Switch to light" : "☾  Switch to dark");
+        themeButton.setTooltip(new Tooltip(dark
+                ? "Dark theme is on. Click for the light theme."
+                : "Light theme is on. Click for the dark theme."));
     }
 
     // ------------------------------------------------------------

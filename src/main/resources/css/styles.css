@@ -2,9 +2,16 @@
 
 .root {
     -navy: #1a2032;
+    -text: #1a2032;
+    -sidebar: #1a2032;
     -blue: #3762e4;
+    -blue-hover: #2c54cc;
+    -blue-press: #2548b3;
     -blue-light: #eaf0fd;
+    -blue-press-light: #d9e4fb;
+    -chip-text: #3762e4;
     -bg: #f5f7fb;
+    -surface: #ffffff;
     -border: #e3e8f1;
     -muted: #667189;
     -green: #16825a;
@@ -12,6 +19,10 @@
     -amber: #a85d00;
     -amber-light: #fff3df;
     -red: #c0392b;
+    -thumb: #cdd5e4;
+    -track: #e8edf6;
+    -disabled-bg: #eef1f7;
+    -disabled-text: #a3adc2;
 
     -fx-font-size: 14px;
     -fx-background-color: -bg;
@@ -19,11 +30,46 @@
     -fx-faint-focus-color: transparent;
 }
 
+/* ---------- Dark theme (root gets the "dark" style class) ---------- */
+.root.dark {
+    -text: #e8ecf6;
+    -sidebar: #0b0f19;
+    -blue: #5a82f0;
+    -blue-hover: #4a74ee;
+    -blue-press: #3f66d9;
+    -blue-light: #22305a;
+    -blue-press-light: #2b3c6e;
+    -chip-text: #9db8ff;
+    -bg: #0f1420;
+    -surface: #181f31;
+    -border: #2a3350;
+    -muted: #98a3bd;
+    -green: #3ecf9a;
+    -green-light: #153a2e;
+    -amber: #f0a84a;
+    -amber-light: #3d2d12;
+    -red: #ff7a6b;
+    -thumb: #38425f;
+    -track: #2a3350;
+    -disabled-bg: #1d2540;
+    -disabled-text: #5f6b8a;
+}
+
+.root.dark .btn-primary:disabled {
+    -fx-text-fill: -disabled-text;
+}
+
 /* ---------- Sidebar ---------- */
 .sidebar {
-    -fx-background-color: -navy;
+    -fx-background-color: -sidebar;
     -fx-padding: 28 16 28 16;
     -fx-spacing: 24;
+}
+
+.logo-card {
+    -fx-background-color: white;
+    -fx-background-radius: 12;
+    -fx-padding: 8;
 }
 
 .app-name {
@@ -55,6 +101,23 @@
     -fx-font-weight: bold;
 }
 
+.theme-button {
+    -fx-background-color: transparent;
+    -fx-border-color: rgba(255, 255, 255, 0.3);
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-text-fill: #e8ecf6;
+    -fx-font-size: 13px;
+    -fx-alignment: CENTER;
+    -fx-padding: 10 14 10 14;
+    -fx-cursor: hand;
+}
+
+.theme-button:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.12);
+    -fx-border-color: white;
+}
+
 /* ---------- Main scroll area ---------- */
 .main-scroll,
 .main-scroll:focused {
@@ -76,7 +139,7 @@
 }
 
 .main-scroll .scroll-bar .thumb {
-    -fx-background-color: #cdd5e4;
+    -fx-background-color: -thumb;
     -fx-background-radius: 6;
 }
 
@@ -96,7 +159,7 @@
 .dashboard-title {
     -fx-font-size: 24px;
     -fx-font-weight: bold;
-    -fx-text-fill: -navy;
+    -fx-text-fill: -text;
 }
 
 .dashboard-subtitle {
@@ -106,7 +169,7 @@
 
 /* ---------- Cards ---------- */
 .card {
-    -fx-background-color: white;
+    -fx-background-color: -surface;
     -fx-background-radius: 16;
     -fx-border-color: -border;
     -fx-border-radius: 16;
@@ -122,7 +185,7 @@
 .card-title {
     -fx-font-size: 15px;
     -fx-font-weight: bold;
-    -fx-text-fill: -navy;
+    -fx-text-fill: -text;
 }
 
 .card-description {
@@ -140,7 +203,7 @@
     -fx-alignment: CENTER;
     -fx-background-color: -blue-light;
     -fx-background-radius: 14;
-    -fx-text-fill: -blue;
+    -fx-text-fill: -chip-text;
     -fx-font-size: 13px;
     -fx-font-weight: bold;
 }
@@ -162,7 +225,7 @@
 }
 
 .path-box.filled {
-    -fx-text-fill: -navy;
+    -fx-text-fill: -text;
 }
 
 /* ---------- Stat cards ---------- */
@@ -174,7 +237,7 @@
 .stat-value {
     -fx-font-size: 28px;
     -fx-font-weight: bold;
-    -fx-text-fill: -navy;
+    -fx-text-fill: -text;
 }
 
 .stat-value.stat-green { -fx-text-fill: -green; }
@@ -183,7 +246,7 @@
 /* ---------- Action card ---------- */
 .status-label {
     -fx-font-size: 14px;
-    -fx-text-fill: -navy;
+    -fx-text-fill: -text;
 }
 
 .status-label.error {
@@ -192,7 +255,7 @@
 }
 
 .progress-bar > .track {
-    -fx-background-color: #e8edf6;
+    -fx-background-color: -track;
     -fx-background-insets: 0;
     -fx-background-radius: 6;
 }
@@ -217,7 +280,7 @@
 }
 
 .btn-outline {
-    -fx-background-color: white;
+    -fx-background-color: -surface;
     -fx-border-color: -blue;
     -fx-text-fill: -blue;
 }
@@ -227,7 +290,7 @@
 }
 
 .btn-outline:pressed {
-    -fx-background-color: #d9e4fb;
+    -fx-background-color: -blue-press-light;
 }
 
 .btn-primary {
@@ -238,13 +301,13 @@
 }
 
 .btn-primary:hover {
-    -fx-background-color: #2c54cc;
-    -fx-border-color: #2c54cc;
+    -fx-background-color: -blue-hover;
+    -fx-border-color: -blue-hover;
 }
 
 .btn-primary:pressed {
-    -fx-background-color: #2548b3;
-    -fx-border-color: #2548b3;
+    -fx-background-color: -blue-press;
+    -fx-border-color: -blue-press;
 }
 
 .btn-outline:focused,
@@ -257,9 +320,9 @@
 .btn-primary:disabled {
     -fx-opacity: 1;
     -fx-cursor: default;
-    -fx-background-color: #eef1f7;
+    -fx-background-color: -disabled-bg;
     -fx-border-color: -border;
-    -fx-text-fill: #a3adc2;
+    -fx-text-fill: -disabled-text;
 }
 
 /* ---------- Results ---------- */
@@ -311,7 +374,7 @@
 .chip {
     -fx-background-color: -blue-light;
     -fx-background-radius: 999;
-    -fx-text-fill: -blue;
+    -fx-text-fill: -chip-text;
     -fx-font-size: 13px;
     -fx-padding: 5 12 5 12;
 }
