@@ -22,6 +22,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
+import javafx.scene.control.ScrollPane;
 
 public class DashboardController {
 
@@ -37,6 +38,10 @@ public class DashboardController {
 
     private Label photoCountLabel;
     private Label matchCountLabel;
+    private Label scannedSummaryLabel;
+    private Label matchedSummaryLabel;
+    private Label missingSummaryLabel;
+    private Label copiedSummaryLabel;
 
     private TextArea photoNumbersArea;
     private TextArea copyResultsArea;
@@ -80,6 +85,11 @@ public class DashboardController {
         matchCountLabel = new Label("No matching performed yet");
         matchCountLabel.getStyleClass().add("card-description");
 
+        scannedSummaryLabel = new Label("0");
+        matchedSummaryLabel = new Label("0");
+        missingSummaryLabel = new Label("0");
+        copiedSummaryLabel = new Label("0");
+
         // Photo numbers display
         photoNumbersArea = new TextArea();
         photoNumbersArea.setEditable(false);
@@ -107,6 +117,26 @@ public class DashboardController {
 
         // Sidebar
         VBox sidebar = new VBox(20);
+        VBox scannedCard = createSummaryCard(
+                "Scanned Photos", scannedSummaryLabel);
+
+        VBox matchedCard = createSummaryCard(
+                "Matched Photos", matchedSummaryLabel);
+
+        VBox missingCard = createSummaryCard(
+                "Missing Photos", missingSummaryLabel);
+
+        VBox copiedCard = createSummaryCard(
+                "Copied Photos", copiedSummaryLabel);
+
+        HBox summaryCards = new HBox(15);
+        summaryCards.getChildren().addAll(
+                scannedCard,
+                matchedCard,
+                missingCard,
+                copiedCard
+        );
+
         sidebar.setPadding(new Insets(20));
         sidebar.setPrefWidth(220);
         sidebar.getStyleClass().add("sidebar");
@@ -138,7 +168,7 @@ public class DashboardController {
         title.getStyleClass().add("dashboard-title");
 
         Label description = new Label(
-                "Select client photos easily and efficiently."
+                "Select photos easily and efficiently."
         );
         description.getStyleClass().add("dashboard-description");
 
@@ -194,21 +224,36 @@ public class DashboardController {
         content.getChildren().addAll(
                 title,
                 description,
+
+                summaryCards,
+
                 actionCards,
+
                 resultsTitle,
                 photoCountLabel,
                 matchCountLabel,
                 copyButton,
+
                 numbersTitle,
                 photoNumbersArea,
+
                 copyResultsTitle,
                 copyResultsArea,
+
                 missingPhotosTitle,
                 missingPhotosArea
         );
 
+
+        // Keep sidebar fixed and make only body scrollable
+        ScrollPane scrollPane = new ScrollPane();
+        scrollPane.setContent(content);
+        scrollPane.setFitToWidth(true);
+        scrollPane.setFitToHeight(true);
+        scrollPane.setPannable(true);
+
         root.setLeft(sidebar);
-        root.setCenter(content);
+        root.setCenter(scrollPane);
 
         return root;
     }
@@ -325,6 +370,9 @@ public class DashboardController {
             photoCountLabel.setText(
                     "Photos found: " + scannedPhotos.size()
             );
+            scannedSummaryLabel.setText(
+                    String.valueOf(scannedPhotos.size())
+            );
 
             System.out.println(
                     "Photos found: " + scannedPhotos.size()
@@ -398,6 +446,12 @@ public class DashboardController {
                 missingPhotos.add(number);
             }
         }
+        matchedSummaryLabel.setText(
+                String.valueOf(matchedPhotos.size())
+        );
+        missingSummaryLabel.setText(
+                String.valueOf(missingPhotos.size())
+        );
 
         // Display missing photos
         missingPhotosArea.setText(
@@ -468,6 +522,9 @@ public class DashboardController {
             List<File> copiedPhotos = copyResult.getCopiedPhotos();
 
             int copiedCount = copiedPhotos.size();
+            copiedSummaryLabel.setText(
+                    String.valueOf(copiedCount)
+            );
 
             int skippedCount = copyResult.getSkippedCount();
 
@@ -512,4 +569,19 @@ public class DashboardController {
             e.printStackTrace();
         }
     }
+    private VBox createSummaryCard(String title, Label valueLabel) {
+
+        Label titleLabel = new Label(title);
+        titleLabel.getStyleClass().add("summary-title");
+
+        valueLabel.getStyleClass().add("summary-value");
+
+        VBox card = new VBox(10);
+        card.getStyleClass().add("summary-card");
+
+        card.getChildren().addAll(titleLabel, valueLabel);
+
+        return card;
+    }
+
 }
