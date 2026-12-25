@@ -13,7 +13,6 @@ public class PhotoMatchingService {
 
         Map<String, File> photoMap = new HashMap<>();
 
-        // Store available photos using their filename without extension
         for (File photo : availablePhotos) {
 
             String fileName = photo.getName();
@@ -31,11 +30,11 @@ public class PhotoMatchingService {
             );
         }
 
-        // Find the requested photos
         for (String number : selectedNumbers) {
 
-            File matchedPhoto =
-                    photoMap.get(number.trim().toLowerCase(Locale.ROOT));
+            File matchedPhoto = photoMap.get(
+                    number.trim().toLowerCase(Locale.ROOT)
+            );
 
             if (matchedPhoto != null) {
                 matchedPhotos.add(matchedPhoto);
