@@ -1,46 +1,64 @@
+
 package com.snapselect.Controller;
 
-import javafx.scene.layout.HBox;
+import com.snapselect.Service.ExcelReaderService;
+import com.snapselect.Service.PhotoScannerService;
+import com.snapselect.Service.PhotoMatchingService;
+import com.snapselect.Service.PhotoCopyService;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.DirectoryChooser;
-
-import com.snapselect.Service.ExcelReaderService;
-import javafx.scene.control.TextArea;
-import java.util.List;
-
 import javafx.stage.FileChooser;
-import java.io.File;
-
-import com.snapselect.Service.PhotoScannerService;
-import java.util.List;
 
 public class DashboardController {
+
     private File sourceFolder;
     private File selectedExcelFile;
     private File outputFolder;
 
     private BorderPane root;
+
     private Label excelFileLabel;
     private Label sourceFolderLabel;
     private Label outputFolderLabel;
 
-    private final ExcelReaderService excelReaderService = new ExcelReaderService();
+    private Label photoCountLabel;
+    private Label matchCountLabel;
+
     private TextArea photoNumbersArea;
 
-    private final PhotoScannerService photoScannerService = new PhotoScannerService();
+    private final ExcelReaderService excelReaderService =
+            new ExcelReaderService();
 
-    private Label photoCountLabel;
+    private final PhotoScannerService photoScannerService =
+            new PhotoScannerService();
+
+    private final PhotoMatchingService photoMatchingService =
+            new PhotoMatchingService();
+
+    private final PhotoCopyService photoCopyService =
+            new PhotoCopyService();
+
+    private List<String> selectedPhotoNumbers = new ArrayList<>();
+    private List<File> scannedPhotos = new ArrayList<>();
+    private List<File> matchedPhotos = new ArrayList<>();
 
     public BorderPane createDashboard() {
 
         root = new BorderPane();
         root.setPadding(new Insets(20));
 
+        // Status labels
         excelFileLabel = new Label("No Excel file selected");
         excelFileLabel.getStyleClass().add("card-description");
 
@@ -53,10 +71,16 @@ public class DashboardController {
         photoCountLabel = new Label("No photos scanned yet");
         photoCountLabel.getStyleClass().add("card-description");
 
+        matchCountLabel = new Label("No matching performed yet");
+        matchCountLabel.getStyleClass().add("card-description");
+
+        // Photo numbers display
         photoNumbersArea = new TextArea();
         photoNumbersArea.setEditable(false);
         photoNumbersArea.setWrapText(true);
-        photoNumbersArea.setPromptText("Imported photo numbers will appear here...");
+        photoNumbersArea.setPromptText(
+                "Imported photo numbers will appear here..."
+        );
         photoNumbersArea.setPrefRowCount(6);
 
         // Sidebar
@@ -64,26 +88,25 @@ public class DashboardController {
         sidebar.setPadding(new Insets(20));
         sidebar.setPrefWidth(220);
         sidebar.getStyleClass().add("sidebar");
+
         Label appName = new Label("SnapSelect");
         appName.getStyleClass().add("app-name");
-
 
         Button dashboardButton = new Button("Dashboard");
         Button settingsButton = new Button("Settings");
 
-        sidebar.getChildren().addAll(
-                appName,
-                dashboardButton,
-                settingsButton
-        );
-
-        // Button Styling
         dashboardButton.getStyleClass().addAll(
                 "sidebar-button",
                 "sidebar-button-active"
         );
 
         settingsButton.getStyleClass().add("sidebar-button");
+
+        sidebar.getChildren().addAll(
+                appName,
+                dashboardButton,
+                settingsButton
+        );
 
         // Main content
         VBox content = new VBox(20);
@@ -92,14 +115,13 @@ public class DashboardController {
         Label title = new Label("Welcome to SnapSelect");
         title.getStyleClass().add("dashboard-title");
 
-        Label numbersTitle = new Label("Imported Photo Numbers");
-        numbersTitle.getStyleClass().add("card-title");
-
-        Label description = new Label();
+        Label description = new Label(
+                "Select client photos easily and efficiently."
+        );
         description.getStyleClass().add("dashboard-description");
 
+        // Action cards
         HBox actionCards = new HBox(20);
-
 
         actionCards.getChildren().addAll(
 
@@ -128,13 +150,29 @@ public class DashboardController {
                 )
         );
 
-        content.getChildren().addAll(numbersTitle, photoNumbersArea);
-        content.getChildren().add(photoCountLabel);
+        // Results section
+        Label resultsTitle = new Label("Matching Results");
+        resultsTitle.getStyleClass().add("card-title");
 
+        Label numbersTitle = new Label("Imported Photo Numbers");
+        numbersTitle.getStyleClass().add("card-title");
+
+        // Copy button
+        Button copyButton = new Button("Move Matched Photos");
+        copyButton.getStyleClass().add("action-button");
+        copyButton.setOnAction(event -> copyMatchedPhotos());
+
+        // Add everything to content
         content.getChildren().addAll(
                 title,
                 description,
-                actionCards
+                actionCards,
+                resultsTitle,
+                photoCountLabel,
+                matchCountLabel,
+                copyButton,
+                numbersTitle,
+                photoNumbersArea
         );
 
         root.setLeft(sidebar);
@@ -143,7 +181,7 @@ public class DashboardController {
         return root;
     }
 
-
+    // Create action card
     private VBox createActionCard(
             String heading,
             String description,
@@ -151,6 +189,7 @@ public class DashboardController {
             Runnable action,
             Label statusLabel
     ) {
+
         Label cardTitle = new Label(heading);
         cardTitle.getStyleClass().add("card-title");
 
@@ -174,10 +213,10 @@ public class DashboardController {
         return card;
     }
 
+    // Import Excel file
     private void chooseExcelFile() {
 
         FileChooser fileChooser = new FileChooser();
-
         fileChooser.setTitle("Select Client Excel File");
 
         fileChooser.getExtensionFilters().add(
@@ -195,40 +234,45 @@ public class DashboardController {
         if (selectedFile != null) {
 
             selectedExcelFile = selectedFile;
+
             excelFileLabel.setText(
                     "Selected: " + selectedExcelFile.getName()
             );
 
-            System.out.println(
-                    "Selected Excel File: "
-                            + selectedExcelFile.getAbsolutePath()
-            );
-
             try {
-                List<String> photoNumbers =
-                        excelReaderService.readSelectedPhotoNumbers(selectedExcelFile);
+
+                selectedPhotoNumbers =
+                        excelReaderService.readSelectedPhotoNumbers(
+                                selectedExcelFile
+                        );
 
                 photoNumbersArea.setText(
-                        String.join("\n", photoNumbers)
+                        String.join("\n", selectedPhotoNumbers)
                 );
 
-                System.out.println("Imported Photo Numbers: " + photoNumbers);
+                System.out.println(
+                        "Imported Photo Numbers: " + selectedPhotoNumbers
+                );
+
+                performPhotoMatching();
 
             } catch (Exception e) {
+
+                selectedPhotoNumbers.clear();
+                matchedPhotos.clear();
+
                 photoNumbersArea.setText("Error reading Excel file.");
+                matchCountLabel.setText("Excel import failed.");
+
                 e.printStackTrace();
             }
-
-        } else {
-            System.out.println("No Excel file selected.");
         }
     }
 
-
+    // Select source folder and scan photos
     private void chooseSourceFolder() {
 
         DirectoryChooser directoryChooser = new DirectoryChooser();
-
         directoryChooser.setTitle("Select Original Photos Folder");
 
         File selectedFolder = directoryChooser.showDialog(
@@ -243,29 +287,25 @@ public class DashboardController {
                     "Selected: " + sourceFolder.getName()
             );
 
-            System.out.println(
-                    "Source Folder: " + sourceFolder.getAbsolutePath()
-            );
-
-            List<File> photos =
+            scannedPhotos =
                     photoScannerService.scanPhotos(sourceFolder);
 
             photoCountLabel.setText(
-                    "Photos found: " + photos.size()
+                    "Photos found: " + scannedPhotos.size()
             );
 
-            System.out.println("Photos found: " + photos.size());
+            System.out.println(
+                    "Photos found: " + scannedPhotos.size()
+            );
 
-        } else {
-            System.out.println("No source folder selected.");
+            performPhotoMatching();
         }
     }
 
-
+    // Select output folder
     private void chooseOutputFolder() {
 
         DirectoryChooser directoryChooser = new DirectoryChooser();
-
         directoryChooser.setTitle("Select Output Folder");
 
         File selectedFolder = directoryChooser.showDialog(
@@ -283,12 +323,93 @@ public class DashboardController {
             System.out.println(
                     "Output Folder: " + outputFolder.getAbsolutePath()
             );
-
-        } else {
-            System.out.println("No output folder selected.");
         }
     }
 
+    // Match selected photo numbers with available photos
+    private void performPhotoMatching() {
 
+        if (selectedExcelFile == null || sourceFolder == null) {
+
+            matchCountLabel.setText(
+                    "Waiting for Excel file and source folder..."
+            );
+
+            return;
+        }
+
+        matchedPhotos = photoMatchingService.matchPhotos(
+                selectedPhotoNumbers,
+                scannedPhotos
+        );
+
+        matchCountLabel.setText(
+                "Matching photos found: " + matchedPhotos.size()
+        );
+
+        System.out.println("Matched Photos:");
+
+        for (File photo : matchedPhotos) {
+            System.out.println(photo.getName());
+        }
+    }
+
+    // Copy matched photos to output folder
+    private void copyMatchedPhotos() {
+
+        if (matchedPhotos.isEmpty()) {
+
+            matchCountLabel.setText(
+                    "No matched photos to copy."
+            );
+
+            return;
+        }
+
+        if (outputFolder == null) {
+
+            matchCountLabel.setText(
+                    "Please select an output folder."
+            );
+
+            return;
+        }
+
+        // Prevent copying photos into the same source folder
+        try {
+
+            if (sourceFolder != null &&
+                    sourceFolder.getCanonicalFile().equals(
+                            outputFolder.getCanonicalFile()
+                    )) {
+
+                matchCountLabel.setText(
+                        "Choose a different output folder."
+                );
+
+                return;
+            }
+
+            int copiedCount = photoCopyService.copyPhotos(
+                    matchedPhotos,
+                    outputFolder
+            );
+
+            matchCountLabel.setText(
+                    "Successfully copied: " + copiedCount + " photos"
+            );
+
+            System.out.println(
+                    "Successfully copied: " + copiedCount + " photos"
+            );
+
+        } catch (Exception e) {
+
+            matchCountLabel.setText(
+                    "Photo copying failed."
+            );
+
+            e.printStackTrace();
+        }
+    }
 }
-
