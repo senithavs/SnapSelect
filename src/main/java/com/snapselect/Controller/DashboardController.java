@@ -36,6 +36,7 @@ public class DashboardController {
     private Label matchCountLabel;
 
     private TextArea photoNumbersArea;
+    private TextArea copyResultsArea;
 
     private final ExcelReaderService excelReaderService =
             new ExcelReaderService();
@@ -82,6 +83,14 @@ public class DashboardController {
                 "Imported photo numbers will appear here..."
         );
         photoNumbersArea.setPrefRowCount(6);
+
+        copyResultsArea = new TextArea();
+        copyResultsArea.setEditable(false);
+        copyResultsArea.setWrapText(true);
+        copyResultsArea.setPromptText(
+                "Copied photo filenames will appear here..."
+        );
+        copyResultsArea.setPrefRowCount(8);
 
         // Sidebar
         VBox sidebar = new VBox(20);
@@ -157,6 +166,9 @@ public class DashboardController {
         Label numbersTitle = new Label("Imported Photo Numbers");
         numbersTitle.getStyleClass().add("card-title");
 
+        Label copyResultsTitle = new Label("Copy Results");
+        copyResultsTitle.getStyleClass().add("card-title");
+
         // Copy button
         Button copyButton = new Button("Move Matched Photos");
         copyButton.getStyleClass().add("action-button");
@@ -172,7 +184,9 @@ public class DashboardController {
                 matchCountLabel,
                 copyButton,
                 numbersTitle,
-                photoNumbersArea
+                photoNumbersArea,
+                copyResultsTitle,
+                copyResultsArea
         );
 
         root.setLeft(sidebar);
@@ -390,10 +404,20 @@ public class DashboardController {
                 return;
             }
 
-            int copiedCount = photoCopyService.copyPhotos(
+            List<File> copiedPhotos = photoCopyService.copyPhotos(
                     matchedPhotos,
                     outputFolder
             );
+
+            int copiedCount = copiedPhotos.size();
+
+            StringBuilder copiedNames = new StringBuilder();
+
+            for (File photo : copiedPhotos) {
+                copiedNames.append(photo.getName()).append("\n");
+            }
+
+            copyResultsArea.setText(copiedNames.toString());
 
             matchCountLabel.setText(
                     "Successfully copied: " + copiedCount + " photos"
@@ -402,6 +426,22 @@ public class DashboardController {
             System.out.println(
                     "Successfully copied: " + copiedCount + " photos"
             );
+
+            copiedNames = new StringBuilder();
+
+            for (File photo : matchedPhotos) {
+
+                File destination = new File(
+                        outputFolder,
+                        photo.getName()
+                );
+
+                if (destination.exists()) {
+                    copiedNames.append(photo.getName()).append("\n");
+                }
+            }
+
+            copyResultsArea.setText(copiedNames.toString());
 
         } catch (Exception e) {
 

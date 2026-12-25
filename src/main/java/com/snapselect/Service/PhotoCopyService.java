@@ -1,6 +1,8 @@
 
 package com.snapselect.Service;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
@@ -8,12 +10,13 @@ import java.util.List;
 
 public class PhotoCopyService {
 
-    public int copyPhotos(
+
+    public List<File> copyPhotos(
             List<File> matchedPhotos,
             File outputFolder
     ) throws Exception {
 
-        int copiedCount = 0;
+        List<File> copiedPhotos = new ArrayList<>();
 
         if (!outputFolder.exists()) {
             Files.createDirectories(outputFolder.toPath());
@@ -26,7 +29,6 @@ public class PhotoCopyService {
                     photo.getName()
             );
 
-            // Skip files that already exist
             if (destination.exists()) {
                 continue;
             }
@@ -37,9 +39,9 @@ public class PhotoCopyService {
                     StandardCopyOption.COPY_ATTRIBUTES
             );
 
-            copiedCount++;
+            copiedPhotos.add(destination);
         }
 
-        return copiedCount;
+        return copiedPhotos;
     }
 }
