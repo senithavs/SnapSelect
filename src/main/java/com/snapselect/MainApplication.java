@@ -6,6 +6,8 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.image.Image;
 import javafx.scene.text.Font;
+import javafx.geometry.Rectangle2D;
+import javafx.stage.Screen;
 import javafx.scene.image.Image;
 import javafx.stage.Stage;
 
@@ -44,7 +46,12 @@ public class MainApplication extends Application {
                 getClass().getResource("/fxml/dashboard.fxml")
         );
 
-        Scene scene = new Scene(root, 1100, 720);
+        // Preferred size 1200 x 900, but never more than 90% of the usable screen.
+        Rectangle2D screen = Screen.getPrimary().getVisualBounds();
+        double width = Math.max(900, Math.min(1200, screen.getWidth() * 0.9));
+        double height = Math.max(650, Math.min(900, screen.getHeight() * 0.9));
+
+        Scene scene = new Scene(root, width, height);
 
         stage.getIcons().add(new Image(
                 getClass().getResourceAsStream("/images/SnapSelectLogo.png")
@@ -57,6 +64,7 @@ public class MainApplication extends Application {
         stage.setMinWidth(900);
         stage.setMinHeight(650);
         stage.setScene(scene);
+        stage.centerOnScreen();
         stage.show();
     }
 

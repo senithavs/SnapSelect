@@ -176,6 +176,8 @@
                                       styleClass="tab-toggle"/>
                         <ToggleButton fx:id="missingTab" text="Missing photos" toggleGroup="$resultsTabs"
                                       styleClass="tab-toggle"/>
+                        <ToggleButton fx:id="duplicatesTab" text="Duplicates" toggleGroup="$resultsTabs"
+                                      styleClass="tab-toggle"/>
                     </HBox>
                     <ScrollPane fx:id="chipScroll" styleClass="chip-scroll" fitToWidth="true"
                                 hbarPolicy="NEVER" maxHeight="200" prefHeight="200">

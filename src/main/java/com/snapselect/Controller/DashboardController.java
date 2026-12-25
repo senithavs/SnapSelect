@@ -32,6 +32,8 @@ import javafx.scene.image.ImageView;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -81,6 +83,7 @@ public class DashboardController {
     @FXML private ToggleButton importedTab;
     @FXML private ToggleButton copyTab;
     @FXML private ToggleButton missingTab;
+    @FXML private ToggleButton duplicatesTab;
     @FXML private FlowPane chipPane;
 
     private File sourceFolder;
@@ -97,6 +100,7 @@ public class DashboardController {
     private List<File> matchedPhotos = new ArrayList<>();
     private List<String> missingPhotos = new ArrayList<>();
     private List<String> copyResultNames = new ArrayList<>();
+    private List<String> duplicateNumbers = new ArrayList<>(); // e.g. "IMG_001 (3 times)"
 
     private static final String PREF_DARK = "darkTheme";
     private final Preferences prefs = Preferences.userNodeForPackage(DashboardController.class);
@@ -177,14 +181,19 @@ public class DashboardController {
             List<String> numbers = excelReaderService.readSelectedPhotoNumbers(selectedFile);
 
             selectedExcelFile = selectedFile;
-            selectedPhotoNumbers = numbers;
+            selectedPhotoNumbers = removeDuplicates(numbers);
             setPath(excelFileLabel, excelCard, excelBadge, selectedFile);
 
             performPhotoMatching();
 
+            if (!duplicateNumbers.isEmpty()) {
+                duplicatesTab.setSelected(true);
+            }
+
         } catch (Exception e) {
             selectedExcelFile = null;
             selectedPhotoNumbers = new ArrayList<>();
+            duplicateNumbers = new ArrayList<>();
             matchedPhotos = new ArrayList<>();
             missingPhotos = new ArrayList<>();
             clearPath(excelFileLabel, excelCard, excelBadge, "No Excel file selected");
@@ -276,7 +285,7 @@ public class DashboardController {
     private void performPhotoMatching() {
 
         if (selectedExcelFile == null || sourceFolder == null) {
-            setStatus("Waiting for Excel file and source folder...", false);
+            setStatus("Waiting for Excel file and source folder..." + duplicateNote(), false);
             return;
         }
 
@@ -306,7 +315,39 @@ public class DashboardController {
 
         updateMatchStats();
         setStatus("Matching photos found: " + matchedPhotos.size()
-                + " of " + selectedPhotoNumbers.size(), false);
+                + " of " + selectedPhotoNumbers.size() + duplicateNote(), false);
+    }
+
+    /**
+     * Keeps the first occurrence of each photo number (ignoring case and
+     * surrounding spaces) and records the repeats in {@link #duplicateNumbers}.
+     */
+    private List<String> removeDuplicates(List<String> numbers) {
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        Map<String, String> firstSeen = new LinkedHashMap<>();
+        List<String> unique = new ArrayList<>();
+
+        for (String number : numbers) {
+            String key = number.trim().toLowerCase(Locale.ROOT);
+            if (counts.merge(key, 1, Integer::sum) == 1) {
+                firstSeen.put(key, number);
+                unique.add(number);
+            }
+        }
+
+        duplicateNumbers = new ArrayList<>();
+        counts.forEach((key, count) -> {
+            if (count > 1) {
+                duplicateNumbers.add(firstSeen.get(key) + " (" + count + " times)");
+            }
+        });
+        return unique;
+    }
+
+    private String duplicateNote() {
+        return duplicateNumbers.isEmpty()
+                ? ""
+                : " | Duplicate numbers ignored: " + duplicateNumbers.size();
     }
 
     private void updateMatchStats() {
@@ -412,6 +453,7 @@ public class DashboardController {
         matchedPhotos = new ArrayList<>();
         missingPhotos = new ArrayList<>();
         copyResultNames = new ArrayList<>();
+        duplicateNumbers = new ArrayList<>();
 
         clearPath(excelFileLabel, excelCard, excelBadge, "No Excel file selected");
         clearPath(sourceFolderLabel, sourceCard, sourceBadge, "No folder selected");
@@ -519,6 +561,10 @@ public class DashboardController {
             items = copyResultNames;
             placeholder = "Copied photo filenames will appear here.";
             chipClass = "chip-green";
+        } else if (selected == duplicatesTab) {
+            items = duplicateNumbers;
+            placeholder = "No duplicate photo numbers found.";
+            chipClass = "chip-amber";
         } else if (selected == missingTab) {
             items = missingPhotos;
             placeholder = "No missing photos to show.";
