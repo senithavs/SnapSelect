@@ -1,443 +1,226 @@
-
 package com.snapselect.Controller;
 
-import com.snapselect.Service.ExcelReaderService;
-import com.snapselect.Service.PhotoScannerService;
-import com.snapselect.Service.PhotoMatchingService;
-import com.snapselect.Service.PhotoCopyService;
 import com.snapselect.Model.PhotoCopyResult;
+import com.snapselect.Service.ExcelReaderService;
+import com.snapselect.Service.PhotoCopyService;
+import com.snapselect.Service.PhotoMatchingService;
+import com.snapselect.Service.PhotoScannerService;
 
-import java.util.HashSet;
-import java.util.Set;
-import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
-
-import javafx.geometry.Insets;
+import javafx.concurrent.Task;
+import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.control.TextArea;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.control.Toggle;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.Pane;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
-import javafx.scene.control.ScrollPane;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 public class DashboardController {
+
+    private static final String READY_MESSAGE =
+            "Select your Excel file, source folder and output folder to begin.";
+
+    /** Result of the background copy task. */
+    private record CopyOutcome(PhotoCopyResult result, List<String> presentNames) {}
+
+    // ---- Layout ----
+    @FXML private BorderPane root;
+
+    // ---- Step cards ----
+    @FXML private Pane excelCard;
+    @FXML private Pane sourceCard;
+    @FXML private Pane outputCard;
+    @FXML private Label excelBadge;
+    @FXML private Label sourceBadge;
+    @FXML private Label outputBadge;
+    @FXML private Label excelFileLabel;
+    @FXML private Label sourceFolderLabel;
+    @FXML private Label outputFolderLabel;
+    @FXML private Button excelButton;
+    @FXML private Button sourceButton;
+    @FXML private Button outputButton;
+    @FXML private Button newSelectionButton;
+
+    // ---- Stats ----
+    @FXML private Label scannedSummaryLabel;
+    @FXML private Label matchedSummaryLabel;
+    @FXML private Label missingSummaryLabel;
+    @FXML private Label copiedSummaryLabel;
+
+    // ---- Action ----
+    @FXML private Label matchCountLabel; // status message
+    @FXML private ProgressBar progressBar;
+    @FXML private Button copyButton;
+
+    // ---- Results ----
+    @FXML private ToggleGroup resultsTabs;
+    @FXML private ToggleButton importedTab;
+    @FXML private ToggleButton copyTab;
+    @FXML private ToggleButton missingTab;
+    @FXML private FlowPane chipPane;
 
     private File sourceFolder;
     private File selectedExcelFile;
     private File outputFolder;
 
-    private BorderPane root;
-
-    private Label excelFileLabel;
-    private Label sourceFolderLabel;
-    private Label outputFolderLabel;
-
-    private Label photoCountLabel;
-    private Label matchCountLabel;
-    private Label scannedSummaryLabel;
-    private Label matchedSummaryLabel;
-    private Label missingSummaryLabel;
-    private Label copiedSummaryLabel;
-
-    private TextArea photoNumbersArea;
-    private TextArea copyResultsArea;
-    private TextArea missingPhotosArea;
-
-    private final ExcelReaderService excelReaderService =
-            new ExcelReaderService();
-
-    private final PhotoScannerService photoScannerService =
-            new PhotoScannerService();
-
-    private final PhotoMatchingService photoMatchingService =
-            new PhotoMatchingService();
-
-    private final PhotoCopyService photoCopyService =
-            new PhotoCopyService();
+    private final ExcelReaderService excelReaderService = new ExcelReaderService();
+    private final PhotoScannerService photoScannerService = new PhotoScannerService();
+    private final PhotoMatchingService photoMatchingService = new PhotoMatchingService();
+    private final PhotoCopyService photoCopyService = new PhotoCopyService();
 
     private List<String> selectedPhotoNumbers = new ArrayList<>();
     private List<File> scannedPhotos = new ArrayList<>();
     private List<File> matchedPhotos = new ArrayList<>();
     private List<String> missingPhotos = new ArrayList<>();
+    private List<String> copyResultNames = new ArrayList<>();
 
-    public BorderPane createDashboard() {
+    private boolean busy = false;
 
-        root = new BorderPane();
-        root.setPadding(new Insets(20));
+    @FXML
+    private void initialize() {
+        // One tab must always stay selected.
+        resultsTabs.selectedToggleProperty().addListener((obs, oldToggle, newToggle) -> {
+            if (newToggle == null) {
+                resultsTabs.selectToggle(oldToggle != null ? oldToggle : importedTab);
+            } else {
+                refreshResults();
+            }
+        });
 
-        // Status labels
-        excelFileLabel = new Label("No Excel file selected");
-        excelFileLabel.getStyleClass().add("card-description");
-
-        sourceFolderLabel = new Label("No folder selected");
-        sourceFolderLabel.getStyleClass().add("card-description");
-
-        outputFolderLabel = new Label("No folder selected");
-        outputFolderLabel.getStyleClass().add("card-description");
-
-        photoCountLabel = new Label("No photos scanned yet");
-        photoCountLabel.getStyleClass().add("card-description");
-
-        matchCountLabel = new Label("No matching performed yet");
-        matchCountLabel.getStyleClass().add("card-description");
-
-        scannedSummaryLabel = new Label("0");
-        matchedSummaryLabel = new Label("0");
-        missingSummaryLabel = new Label("0");
-        copiedSummaryLabel = new Label("0");
-
-        // Photo numbers display
-        photoNumbersArea = new TextArea();
-        photoNumbersArea.setEditable(false);
-        photoNumbersArea.setWrapText(true);
-        photoNumbersArea.setPromptText(
-                "Imported photo numbers will appear here..."
-        );
-        photoNumbersArea.setPrefRowCount(6);
-
-        copyResultsArea = new TextArea();
-        copyResultsArea.setEditable(false);
-        copyResultsArea.setWrapText(true);
-        copyResultsArea.setPromptText(
-                "Copied photo filenames will appear here..."
-        );
-        copyResultsArea.setPrefRowCount(8);
-
-        missingPhotosArea = new TextArea();
-        missingPhotosArea.setEditable(false);
-        missingPhotosArea.setWrapText(true);
-        missingPhotosArea.setPromptText(
-                "Missing photo numbers will appear here..."
-        );
-        missingPhotosArea.setPrefRowCount(6);
-
-        // Sidebar
-        VBox sidebar = new VBox(20);
-        VBox scannedCard = createSummaryCard(
-                "Scanned Photos", scannedSummaryLabel);
-
-        VBox matchedCard = createSummaryCard(
-                "Matched Photos", matchedSummaryLabel);
-
-        VBox missingCard = createSummaryCard(
-                "Missing Photos", missingSummaryLabel);
-
-        VBox copiedCard = createSummaryCard(
-                "Copied Photos", copiedSummaryLabel);
-
-        HBox summaryCards = new HBox(15);
-        summaryCards.getChildren().addAll(
-                scannedCard,
-                matchedCard,
-                missingCard,
-                copiedCard
-        );
-
-        sidebar.setPadding(new Insets(20));
-        sidebar.setPrefWidth(220);
-        sidebar.getStyleClass().add("sidebar");
-
-        Label appName = new Label("SnapSelect");
-        appName.getStyleClass().add("app-name");
-
-        Button dashboardButton = new Button("Dashboard");
-        Button settingsButton = new Button("Settings");
-
-        dashboardButton.getStyleClass().addAll(
-                "sidebar-button",
-                "sidebar-button-active"
-        );
-
-        settingsButton.getStyleClass().add("sidebar-button");
-
-        sidebar.getChildren().addAll(
-                appName,
-                dashboardButton,
-                settingsButton
-        );
-
-        // Main content
-        VBox content = new VBox(20);
-        content.getStyleClass().add("dashboard-content");
-
-        Label title = new Label("Welcome to SnapSelect");
-        title.getStyleClass().add("dashboard-title");
-
-        Label description = new Label(
-                "Select photos easily and efficiently."
-        );
-        description.getStyleClass().add("dashboard-description");
-
-        // Action cards
-        HBox actionCards = new HBox(20);
-
-        actionCards.getChildren().addAll(
-
-                createActionCard(
-                        "Import Excel",
-                        "Upload the client's selected photo numbers.",
-                        "Choose Excel",
-                        this::chooseExcelFile,
-                        excelFileLabel
-                ),
-
-                createActionCard(
-                        "Source Folder",
-                        "Select the folder containing original photos.",
-                        "Choose Folder",
-                        this::chooseSourceFolder,
-                        sourceFolderLabel
-                ),
-
-                createActionCard(
-                        "Output Folder",
-                        "Choose where selected photos will be copied.",
-                        "Choose Folder",
-                        this::chooseOutputFolder,
-                        outputFolderLabel
-                )
-        );
-
-        // Results section
-        Label resultsTitle = new Label("Matching Results");
-        resultsTitle.getStyleClass().add("card-title");
-
-        Label numbersTitle = new Label("Imported Photo Numbers");
-        numbersTitle.getStyleClass().add("card-title");
-
-        Label copyResultsTitle = new Label("Copy Results");
-        copyResultsTitle.getStyleClass().add("card-title");
-
-        Label missingPhotosTitle = new Label("Missing Photos");
-        missingPhotosTitle.getStyleClass().add("card-title");
-
-        // Results cards
-
-        VBox numbersCard = new VBox(10);
-        numbersCard.getStyleClass().add("result-card");
-        numbersCard.getChildren().addAll(
-                numbersTitle,
-                photoNumbersArea
-        );
-
-        VBox copyResultsCard = new VBox(10);
-        copyResultsCard.getStyleClass().add("result-card");
-        copyResultsCard.getChildren().addAll(
-                copyResultsTitle,
-                copyResultsArea
-        );
-
-        VBox missingPhotosCard = new VBox(10);
-        missingPhotosCard.getStyleClass().add("result-card");
-        missingPhotosCard.getChildren().addAll(
-                missingPhotosTitle,
-                missingPhotosArea
-        );
-        // Copy button
-        Button copyButton = new Button("Move Matched Photos");
-        copyButton.getStyleClass().add("action-button");
-        copyButton.setOnAction(event -> copyMatchedPhotos());
-
-        // Add everything to content
-        content.getChildren().addAll(
-                title,
-                description,
-
-                summaryCards,
-
-                actionCards,
-
-                resultsTitle,
-                photoCountLabel,
-                matchCountLabel,
-                copyButton,
-
-                numbersCard,
-                copyResultsCard,
-                missingPhotosCard
-        );
-
-
-        // Keep sidebar fixed and make only body scrollable
-        ScrollPane scrollPane = new ScrollPane();
-        scrollPane.setContent(content);
-        scrollPane.setFitToWidth(true);
-        scrollPane.setFitToHeight(true);
-        scrollPane.setPannable(true);
-
-        root.setLeft(sidebar);
-        root.setCenter(scrollPane);
-
-        return root;
+        refreshResults();
+        refreshActionState();
     }
 
-    // Create action card
-    private VBox createActionCard(
-            String heading,
-            String description,
-            String buttonText,
-            Runnable action,
-            Label statusLabel
-    ) {
-
-        Label cardTitle = new Label(heading);
-        cardTitle.getStyleClass().add("card-title");
-
-        Label cardDescription = new Label(description);
-        cardDescription.getStyleClass().add("card-description");
-
-        Button actionButton = new Button(buttonText);
-        actionButton.getStyleClass().add("action-button");
-        actionButton.setOnAction(event -> action.run());
-
-        VBox card = new VBox(12);
-        card.getStyleClass().add("action-card");
-
-        card.getChildren().addAll(
-                cardTitle,
-                cardDescription,
-                actionButton,
-                statusLabel
-        );
-
-        return card;
-    }
-
-    // Import Excel file
+    // ------------------------------------------------------------
+    // Step 1: Excel
+    // ------------------------------------------------------------
+    @FXML
     private void chooseExcelFile() {
 
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle("Select Client Excel File");
-
         fileChooser.getExtensionFilters().add(
-                new FileChooser.ExtensionFilter(
-                        "Excel Files",
-                        "*.xlsx",
-                        "*.xls"
-                )
+                new FileChooser.ExtensionFilter("Excel Files", "*.xlsx", "*.xls")
         );
 
-        File selectedFile = fileChooser.showOpenDialog(
-                root.getScene().getWindow()
-        );
+        File selectedFile = fileChooser.showOpenDialog(root.getScene().getWindow());
 
-        if (selectedFile != null) {
+        if (selectedFile == null) {
+            return;
+        }
+
+        try {
+            List<String> numbers = excelReaderService.readSelectedPhotoNumbers(selectedFile);
 
             selectedExcelFile = selectedFile;
+            selectedPhotoNumbers = numbers;
+            setPath(excelFileLabel, excelCard, excelBadge, selectedFile);
 
-            excelFileLabel.setText(
-                    "Selected: " + selectedExcelFile.getName()
-            );
+            performPhotoMatching();
 
-            try {
-
-                selectedPhotoNumbers =
-                        excelReaderService.readSelectedPhotoNumbers(
-                                selectedExcelFile
-                        );
-
-                photoNumbersArea.setText(
-                        String.join("\n", selectedPhotoNumbers)
-                );
-
-                System.out.println(
-                        "Imported Photo Numbers: " + selectedPhotoNumbers
-                );
-
-                performPhotoMatching();
-
-            } catch (Exception e) {
-
-                selectedPhotoNumbers.clear();
-                matchedPhotos.clear();
-
-                photoNumbersArea.setText("Error reading Excel file.");
-                matchCountLabel.setText("Excel import failed.");
-
-                e.printStackTrace();
-            }
+        } catch (Exception e) {
+            selectedExcelFile = null;
+            selectedPhotoNumbers = new ArrayList<>();
+            matchedPhotos = new ArrayList<>();
+            missingPhotos = new ArrayList<>();
+            clearPath(excelFileLabel, excelCard, excelBadge, "No Excel file selected");
+            updateMatchStats();
+            setStatus("Excel import failed: " + describe(e), true);
+            e.printStackTrace();
         }
+
+        refreshResults();
+        refreshActionState();
     }
 
-    // Select source folder and scan photos
+    // ------------------------------------------------------------
+    // Step 2: Source folder (scanned in a background Task)
+    // ------------------------------------------------------------
+    @FXML
     private void chooseSourceFolder() {
 
         DirectoryChooser directoryChooser = new DirectoryChooser();
         directoryChooser.setTitle("Select Original Photos Folder");
 
-        File selectedFolder = directoryChooser.showDialog(
-                root.getScene().getWindow()
-        );
+        File selectedFolder = directoryChooser.showDialog(root.getScene().getWindow());
 
-        if (selectedFolder != null) {
+        if (selectedFolder == null) {
+            return;
+        }
 
+        Task<List<File>> scanTask = new Task<>() {
+            @Override
+            protected List<File> call() {
+                return photoScannerService.scanPhotos(selectedFolder);
+            }
+        };
+
+        scanTask.setOnSucceeded(event -> {
             sourceFolder = selectedFolder;
+            scannedPhotos = scanTask.getValue();
+            setPath(sourceFolderLabel, sourceCard, sourceBadge, sourceFolder);
+            scannedSummaryLabel.setText(String.valueOf(scannedPhotos.size()));
 
-            sourceFolderLabel.setText(
-                    "Selected: " + sourceFolder.getName()
-            );
-
-            scannedPhotos =
-                    photoScannerService.scanPhotos(sourceFolder);
-
-            photoCountLabel.setText(
-                    "Photos found: " + scannedPhotos.size()
-            );
-            scannedSummaryLabel.setText(
-                    String.valueOf(scannedPhotos.size())
-            );
-
-            System.out.println(
-                    "Photos found: " + scannedPhotos.size()
-            );
+            finishTask(0);
+            setStatus("Photos found: " + scannedPhotos.size(), false);
 
             performPhotoMatching();
-        }
+            refreshResults();
+            refreshActionState();
+        });
+
+        scanTask.setOnFailed(event -> {
+            finishTask(0);
+            Throwable error = scanTask.getException();
+            setStatus("Scanning failed: " + describe(error), true);
+            if (error != null) {
+                error.printStackTrace();
+            }
+        });
+
+        setStatus("Scanning photos...", false);
+        startTask(scanTask);
     }
 
-    // Select output folder
+    // ------------------------------------------------------------
+    // Step 3: Output folder
+    // ------------------------------------------------------------
+    @FXML
     private void chooseOutputFolder() {
 
         DirectoryChooser directoryChooser = new DirectoryChooser();
         directoryChooser.setTitle("Select Output Folder");
 
-        File selectedFolder = directoryChooser.showDialog(
-                root.getScene().getWindow()
-        );
+        File selectedFolder = directoryChooser.showDialog(root.getScene().getWindow());
 
         if (selectedFolder != null) {
-
             outputFolder = selectedFolder;
-
-            outputFolderLabel.setText(
-                    "Selected: " + outputFolder.getName()
-            );
-
-            System.out.println(
-                    "Output Folder: " + outputFolder.getAbsolutePath()
-            );
+            setPath(outputFolderLabel, outputCard, outputBadge, outputFolder);
+            refreshActionState();
         }
     }
 
-    // Match selected photo numbers with available photos
+    // ------------------------------------------------------------
+    // Matching
+    // ------------------------------------------------------------
     private void performPhotoMatching() {
 
-        System.out.println("Selected Excel numbers: "
-                + selectedPhotoNumbers);
-
-        System.out.println("Scanned photos count: "
-                + scannedPhotos.size());
-
         if (selectedExcelFile == null || sourceFolder == null) {
-
-            matchCountLabel.setText(
-                    "Waiting for Excel file and source folder..."
-            );
-
+            setStatus("Waiting for Excel file and source folder...", false);
             return;
         }
 
@@ -445,160 +228,268 @@ public class DashboardController {
                 selectedPhotoNumbers,
                 scannedPhotos
         );
-        missingPhotos.clear();
 
+        // A number is matched if it equals a matched file name, with or
+        // without its extension.
         Set<String> matchedNames = new HashSet<>();
-
         for (File photo : matchedPhotos) {
-            matchedNames.add(
-                    photo.getName().toLowerCase(java.util.Locale.ROOT)
-            );
+            String name = photo.getName().toLowerCase(Locale.ROOT);
+            matchedNames.add(name);
+            int dot = name.lastIndexOf('.');
+            if (dot > 0) {
+                matchedNames.add(name.substring(0, dot));
+            }
         }
 
+        missingPhotos = new ArrayList<>();
         for (String number : selectedPhotoNumbers) {
-
-            if (!matchedNames.contains(
-                    number.trim().toLowerCase(java.util.Locale.ROOT)
-            )) {
+            if (!matchedNames.contains(number.trim().toLowerCase(Locale.ROOT))) {
                 missingPhotos.add(number);
             }
         }
-        matchedSummaryLabel.setText(
-                String.valueOf(matchedPhotos.size())
-        );
-        missingSummaryLabel.setText(
-                String.valueOf(missingPhotos.size())
-        );
 
-        // Display missing photos
-        missingPhotosArea.setText(
-                missingPhotos.isEmpty()
-                        ? "No missing photos."
-                        : String.join("\n", missingPhotos)
-        );
-
-        System.out.println("Matched photos count: "
-                + matchedPhotos.size());
-
-        for (File photo : matchedPhotos) {
-            System.out.println("Matched: " + photo.getName());
-        }
-
-        matchCountLabel.setText(
-                "Matching photos found: " + matchedPhotos.size()
-        );
-
-        System.out.println("Matched Photos:");
-
-        for (File photo : matchedPhotos) {
-            System.out.println(photo.getName());
-        }
+        updateMatchStats();
+        setStatus("Matching photos found: " + matchedPhotos.size()
+                + " of " + selectedPhotoNumbers.size(), false);
     }
 
-    // Copy matched photos to output folder
+    private void updateMatchStats() {
+        matchedSummaryLabel.setText(String.valueOf(matchedPhotos.size()));
+        missingSummaryLabel.setText(String.valueOf(missingPhotos.size()));
+    }
+
+    // ------------------------------------------------------------
+    // Copy (background Task)
+    // ------------------------------------------------------------
+    @FXML
     private void copyMatchedPhotos() {
 
         if (matchedPhotos.isEmpty()) {
-
-            matchCountLabel.setText(
-                    "No matched photos to copy."
-            );
-
+            setStatus("No matched photos to copy.", true);
             return;
         }
 
         if (outputFolder == null) {
-
-            matchCountLabel.setText(
-                    "Please select an output folder."
-            );
-
+            setStatus("Please select an output folder.", true);
             return;
         }
 
-        // Prevent copying photos into the same source folder
         try {
-
-            if (sourceFolder != null &&
-                    sourceFolder.getCanonicalFile().equals(
-                            outputFolder.getCanonicalFile()
-                    )) {
-
-                matchCountLabel.setText(
-                        "Choose a different output folder."
-                );
-
+            // Prevent copying photos into the same source folder
+            if (sourceFolder != null
+                    && sourceFolder.getCanonicalFile().equals(outputFolder.getCanonicalFile())) {
+                setStatus("Choose a different output folder.", true);
                 return;
             }
+        } catch (Exception e) {
+            setStatus("Photo copying failed: " + describe(e), true);
+            return;
+        }
 
-            PhotoCopyResult copyResult = photoCopyService.copyPhotos(
-                    matchedPhotos,
-                    outputFolder
-            );
+        final List<File> photos = new ArrayList<>(matchedPhotos);
+        final File destinationFolder = outputFolder;
 
-            List<File> copiedPhotos = copyResult.getCopiedPhotos();
-
-            int copiedCount = copiedPhotos.size();
-            copiedSummaryLabel.setText(
-                    String.valueOf(copiedCount)
-            );
-
-            int skippedCount = copyResult.getSkippedCount();
-
-            StringBuilder copiedNames = new StringBuilder();
-
-            for (File photo : copiedPhotos) {
-                copiedNames.append(photo.getName()).append("\n");
-            }
-
-            copyResultsArea.setText(copiedNames.toString());
-
-            matchCountLabel.setText(
-                    "Successfully copied: " + copiedCount
-                            + " | Skipped: " + skippedCount
-            );
-
-            System.out.println("Successfully copied: " + copiedCount);
-            System.out.println("Skipped existing photos: " + skippedCount);
-
-            copiedNames = new StringBuilder();
-
-            for (File photo : matchedPhotos) {
-
-                File destination = new File(
-                        outputFolder,
-                        photo.getName()
+        Task<CopyOutcome> copyTask = new Task<>() {
+            @Override
+            protected CopyOutcome call() throws Exception {
+                PhotoCopyResult result = photoCopyService.copyPhotos(
+                        photos,
+                        destinationFolder,
+                        (done, total) -> updateProgress(done, total)
                 );
 
-                if (destination.exists()) {
-                    copiedNames.append(photo.getName()).append("\n");
+                List<String> present = new ArrayList<>();
+                for (File photo : photos) {
+                    if (new File(destinationFolder, photo.getName()).exists()) {
+                        present.add(photo.getName());
+                    }
                 }
+                return new CopyOutcome(result, present);
             }
+        };
 
-            copyResultsArea.setText(copiedNames.toString());
+        copyTask.setOnSucceeded(event -> {
+            CopyOutcome outcome = copyTask.getValue();
+            int copiedCount = outcome.result().getCopiedPhotos().size();
+            int skippedCount = outcome.result().getSkippedCount();
 
-        } catch (Exception e) {
+            copyResultNames = outcome.presentNames();
+            copiedSummaryLabel.setText(String.valueOf(copiedCount));
 
-            matchCountLabel.setText(
-                    "Photo copying failed."
-            );
+            finishTask(1);
+            setStatus("Successfully copied: " + copiedCount
+                    + " | Skipped: " + skippedCount, false);
 
-            e.printStackTrace();
+            copyTab.setSelected(true);
+            refreshResults();
+            refreshActionState();
+        });
+
+        copyTask.setOnFailed(event -> {
+            finishTask(0);
+            Throwable error = copyTask.getException();
+            setStatus("Photo copying failed: " + describe(error), true);
+            if (error != null) {
+                error.printStackTrace();
+            }
+        });
+
+        setStatus("Copying photos...", false);
+        startTask(copyTask);
+    }
+
+    // ------------------------------------------------------------
+    // New selection (reset)
+    // ------------------------------------------------------------
+    @FXML
+    private void resetSelection() {
+
+        if (busy) {
+            return;
+        }
+
+        selectedExcelFile = null;
+        sourceFolder = null;
+        outputFolder = null;
+        selectedPhotoNumbers = new ArrayList<>();
+        scannedPhotos = new ArrayList<>();
+        matchedPhotos = new ArrayList<>();
+        missingPhotos = new ArrayList<>();
+        copyResultNames = new ArrayList<>();
+
+        clearPath(excelFileLabel, excelCard, excelBadge, "No Excel file selected");
+        clearPath(sourceFolderLabel, sourceCard, sourceBadge, "No folder selected");
+        clearPath(outputFolderLabel, outputCard, outputBadge, "No folder selected");
+
+        scannedSummaryLabel.setText("0");
+        matchedSummaryLabel.setText("0");
+        missingSummaryLabel.setText("0");
+        copiedSummaryLabel.setText("0");
+
+        progressBar.setProgress(0);
+        importedTab.setSelected(true);
+        setStatus(READY_MESSAGE, false);
+
+        refreshResults();
+        refreshActionState();
+    }
+
+    // ------------------------------------------------------------
+    // Task helpers
+    // ------------------------------------------------------------
+    private void startTask(Task<?> task) {
+        busy = true;
+        refreshActionState();
+        progressBar.progressProperty().bind(task.progressProperty());
+
+        Thread thread = new Thread(task, "snapselect-worker");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void finishTask(double finalProgress) {
+        progressBar.progressProperty().unbind();
+        progressBar.setProgress(finalProgress);
+        busy = false;
+        refreshActionState();
+    }
+
+    // ------------------------------------------------------------
+    // UI helpers
+    // ------------------------------------------------------------
+    private void refreshActionState() {
+        boolean ready = selectedExcelFile != null
+                && sourceFolder != null
+                && outputFolder != null
+                && !matchedPhotos.isEmpty();
+
+        copyButton.setDisable(busy || !ready);
+        excelButton.setDisable(busy);
+        sourceButton.setDisable(busy);
+        outputButton.setDisable(busy);
+        newSelectionButton.setDisable(busy);
+    }
+
+    private void setStatus(String message, boolean error) {
+        matchCountLabel.setText(message);
+        toggleClass(matchCountLabel, "error", error);
+    }
+
+    private void setPath(Label pathLabel, Node card, Node badge, File file) {
+        pathLabel.setText(file.getAbsolutePath());
+        pathLabel.setTooltip(new Tooltip(file.getAbsolutePath()));
+        toggleClass(pathLabel, "filled", true);
+        toggleClass(card, "selected", true);
+        toggleClass(badge, "selected", true);
+    }
+
+    private void clearPath(Label pathLabel, Node card, Node badge, String placeholder) {
+        pathLabel.setText(placeholder);
+        pathLabel.setTooltip(null);
+        toggleClass(pathLabel, "filled", false);
+        toggleClass(card, "selected", false);
+        toggleClass(badge, "selected", false);
+    }
+
+    private static void toggleClass(Node node, String styleClass, boolean on) {
+        node.getStyleClass().remove(styleClass);
+        if (on) {
+            node.getStyleClass().add(styleClass);
         }
     }
-    private VBox createSummaryCard(String title, Label valueLabel) {
 
-        Label titleLabel = new Label(title);
-        titleLabel.getStyleClass().add("summary-title");
-
-        valueLabel.getStyleClass().add("summary-value");
-
-        VBox card = new VBox(10);
-        card.getStyleClass().add("summary-card");
-
-        card.getChildren().addAll(titleLabel, valueLabel);
-
-        return card;
+    private static String describe(Throwable t) {
+        if (t == null) {
+            return "unknown error";
+        }
+        String message = t.getMessage();
+        return (message == null || message.isBlank())
+                ? t.getClass().getSimpleName()
+                : message;
     }
 
+    // ------------------------------------------------------------
+    // Results chips
+    // ------------------------------------------------------------
+    private void refreshResults() {
+        Toggle selected = resultsTabs.getSelectedToggle();
+
+        List<String> items;
+        String placeholder;
+        String chipClass;
+
+        if (selected == copyTab) {
+            items = copyResultNames;
+            placeholder = "Copied photo filenames will appear here.";
+            chipClass = "chip-green";
+        } else if (selected == missingTab) {
+            items = missingPhotos;
+            placeholder = "No missing photos to show.";
+            chipClass = "chip-amber";
+        } else {
+            items = selectedPhotoNumbers;
+            placeholder = "Imported photo numbers will appear here.";
+            chipClass = null;
+        }
+
+        chipPane.getChildren().clear();
+
+        if (items.isEmpty()) {
+            Label empty = new Label(placeholder);
+            empty.getStyleClass().add("chip-placeholder");
+            chipPane.getChildren().add(empty);
+            return;
+        }
+
+        List<Node> chips = new ArrayList<>(items.size());
+        for (String item : items) {
+            Label chip = new Label(item);
+            chip.getStyleClass().add("chip");
+            if (chipClass != null) {
+                chip.getStyleClass().add(chipClass);
+            }
+            chips.add(chip);
+        }
+        chipPane.getChildren().addAll(chips);
+    }
 }

@@ -1,0 +1,333 @@
+/* SnapSelect - Smart Photo Selection */
+
+.root {
+    -navy: #1a2032;
+    -blue: #3762e4;
+    -blue-light: #eaf0fd;
+    -bg: #f5f7fb;
+    -border: #e3e8f1;
+    -muted: #667189;
+    -green: #16825a;
+    -green-light: #e6f5ef;
+    -amber: #a85d00;
+    -amber-light: #fff3df;
+    -red: #c0392b;
+
+    -fx-font-size: 14px;
+    -fx-background-color: -bg;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar {
+    -fx-background-color: -navy;
+    -fx-padding: 28 16 28 16;
+    -fx-spacing: 24;
+}
+
+.app-name {
+    -fx-text-fill: white;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 0 0 8;
+}
+
+.sidebar-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #c4cbe0;
+    -fx-font-size: 14px;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 11 14 11 14;
+    -fx-background-radius: 10;
+    -fx-cursor: hand;
+}
+
+.sidebar-button:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+    -fx-text-fill: white;
+}
+
+.sidebar-button-active,
+.sidebar-button-active:hover {
+    -fx-background-color: -blue;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+/* ---------- Main scroll area ---------- */
+.main-scroll,
+.main-scroll:focused {
+    -fx-background-color: -bg;
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+    -fx-border-color: transparent;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.main-scroll > .viewport,
+.dashboard-content {
+    -fx-background-color: -bg;
+}
+
+.main-scroll .scroll-bar:vertical {
+    -fx-background-color: transparent;
+}
+
+.main-scroll .scroll-bar .thumb {
+    -fx-background-color: #cdd5e4;
+    -fx-background-radius: 6;
+}
+
+.main-scroll .scroll-bar .increment-button,
+.main-scroll .scroll-bar .decrement-button {
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+}
+
+.main-scroll .scroll-bar .increment-arrow,
+.main-scroll .scroll-bar .decrement-arrow {
+    -fx-padding: 0;
+    -fx-shape: "";
+}
+
+/* ---------- Header ---------- */
+.dashboard-title {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -navy;
+}
+
+.dashboard-subtitle {
+    -fx-font-size: 14px;
+    -fx-text-fill: -muted;
+}
+
+/* ---------- Cards ---------- */
+.card {
+    -fx-background-color: white;
+    -fx-background-radius: 16;
+    -fx-border-color: -border;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-padding: 20;
+}
+
+.step-card.selected {
+    -fx-border-color: -green;
+    -fx-border-width: 1.5;
+}
+
+.card-title {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -navy;
+}
+
+.card-description {
+    -fx-font-size: 14px;
+    -fx-text-fill: -muted;
+}
+
+.step-badge {
+    -fx-min-width: 28;
+    -fx-min-height: 28;
+    -fx-pref-width: 28;
+    -fx-pref-height: 28;
+    -fx-max-width: 28;
+    -fx-max-height: 28;
+    -fx-alignment: CENTER;
+    -fx-background-color: -blue-light;
+    -fx-background-radius: 14;
+    -fx-text-fill: -blue;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.step-badge.selected {
+    -fx-background-color: -green;
+    -fx-text-fill: white;
+}
+
+.path-box {
+    -fx-background-color: -bg;
+    -fx-background-radius: 10;
+    -fx-border-color: -border;
+    -fx-border-radius: 10;
+    -fx-padding: 9 12 9 12;
+    -fx-font-size: 13px;
+    -fx-text-fill: -muted;
+    -fx-text-overrun: center-ellipsis;
+}
+
+.path-box.filled {
+    -fx-text-fill: -navy;
+}
+
+/* ---------- Stat cards ---------- */
+.stat-title {
+    -fx-font-size: 13px;
+    -fx-text-fill: -muted;
+}
+
+.stat-value {
+    -fx-font-size: 28px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -navy;
+}
+
+.stat-value.stat-green { -fx-text-fill: -green; }
+.stat-value.stat-amber { -fx-text-fill: -amber; }
+
+/* ---------- Action card ---------- */
+.status-label {
+    -fx-font-size: 14px;
+    -fx-text-fill: -navy;
+}
+
+.status-label.error {
+    -fx-text-fill: -red;
+    -fx-font-weight: bold;
+}
+
+.progress-bar > .track {
+    -fx-background-color: #e8edf6;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6;
+}
+
+.progress-bar > .bar {
+    -fx-background-color: -blue;
+    -fx-background-insets: 0;
+    -fx-background-radius: 6;
+    -fx-padding: 4;
+}
+
+/* ---------- Buttons ---------- */
+.btn-outline,
+.btn-primary {
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+    -fx-border-width: 1.5;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-padding: 9 18 9 18;
+    -fx-cursor: hand;
+}
+
+.btn-outline {
+    -fx-background-color: white;
+    -fx-border-color: -blue;
+    -fx-text-fill: -blue;
+}
+
+.btn-outline:hover {
+    -fx-background-color: -blue-light;
+}
+
+.btn-outline:pressed {
+    -fx-background-color: #d9e4fb;
+}
+
+.btn-primary {
+    -fx-background-color: -blue;
+    -fx-border-color: -blue;
+    -fx-text-fill: white;
+    -fx-padding: 11 22 11 22;
+}
+
+.btn-primary:hover {
+    -fx-background-color: #2c54cc;
+    -fx-border-color: #2c54cc;
+}
+
+.btn-primary:pressed {
+    -fx-background-color: #2548b3;
+    -fx-border-color: #2548b3;
+}
+
+.btn-outline:focused,
+.btn-primary:focused,
+.tab-toggle:focused {
+    -fx-effect: dropshadow(gaussian, rgba(55, 98, 228, 0.45), 6, 0.5, 0, 0);
+}
+
+.btn-outline:disabled,
+.btn-primary:disabled {
+    -fx-opacity: 1;
+    -fx-cursor: default;
+    -fx-background-color: #eef1f7;
+    -fx-border-color: -border;
+    -fx-text-fill: #a3adc2;
+}
+
+/* ---------- Results ---------- */
+.tab-toggle {
+    -fx-background-color: -bg;
+    -fx-background-radius: 10;
+    -fx-border-color: -border;
+    -fx-border-radius: 10;
+    -fx-text-fill: -muted;
+    -fx-font-size: 14px;
+    -fx-padding: 8 16 8 16;
+    -fx-cursor: hand;
+}
+
+.tab-toggle:hover {
+    -fx-background-color: -blue-light;
+    -fx-text-fill: -blue;
+}
+
+.tab-toggle:selected,
+.tab-toggle:selected:hover {
+    -fx-background-color: -blue;
+    -fx-border-color: -blue;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+}
+
+.chip-scroll,
+.chip-scroll:focused {
+    -fx-background-color: -bg;
+    -fx-background-radius: 12;
+    -fx-background-insets: 0;
+    -fx-border-color: -border;
+    -fx-border-radius: 12;
+    -fx-padding: 2;
+    -fx-focus-color: transparent;
+    -fx-faint-focus-color: transparent;
+}
+
+.chip-scroll > .viewport,
+.chip-pane {
+    -fx-background-color: -bg;
+}
+
+.chip-pane {
+    -fx-padding: 12;
+}
+
+.chip {
+    -fx-background-color: -blue-light;
+    -fx-background-radius: 999;
+    -fx-text-fill: -blue;
+    -fx-font-size: 13px;
+    -fx-padding: 5 12 5 12;
+}
+
+.chip.chip-green {
+    -fx-background-color: -green-light;
+    -fx-text-fill: -green;
+}
+
+.chip.chip-amber {
+    -fx-background-color: -amber-light;
+    -fx-text-fill: -amber;
+}
+
+.chip-placeholder {
+    -fx-text-fill: -muted;
+    -fx-font-size: 14px;
+    -fx-padding: 6 4 6 4;
+}
